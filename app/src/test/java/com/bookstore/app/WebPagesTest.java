@@ -104,7 +104,7 @@ class WebPagesTest {
                 "request.malformed-json",
                 // Phase 8, the administrator's endpoints (ADR-0021).
                 "book.isbn-taken", "author.in-use", "category.in-use", "category.has-children", "category.name-taken",
-                "customer.admin-protected", "request.unreadable",
+                "customer.admin-protected", "favorite.exists", "request.unreadable",
                 // Phase 9, lost updates (ADR-0022).
                 WebException.preconditionFailed().code(), ConflictException.CONCURRENT_MODIFICATION,
                 CheckoutService.KEY_REUSED, OrderRequestLog.DUPLICATE_KEY));
