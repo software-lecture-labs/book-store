@@ -133,13 +133,15 @@ Bir kitaba yorum yazabilmek için o kitabı satın almış ve siparişin **Tesli
 
 ### Özet
 
-- Satıştaki kitap sayısı, stoğu 5'in altına düşen kitaplar ve kargolanmayı bekleyen *(Ödendi durumundaki)* siparişler.
-- Stoğu azalan bir kitaba tıklayınca düzenleme sayfası açılır.
+- Satıştaki kitap sayısı, stoğu azalan kitaplar ve kargolanmayı bekleyen *(Ödendi durumundaki)* siparişler.
+- **Stoğu azalan kitaplar** bölümündeki **Eşik** kutusu, kaç adetin altının "azalan" sayılacağını belirler. Varsayılan 5'tir; değiştirdiğiniz değer bu tarayıcıda hatırlanır ve Kitaplar sayfası da aynı eşiği kullanır.
+- Stoğu azalan bir kitaba tıklayınca düzenleme sayfası açılır. **Tümünü Kitaplar sayfasında gör** bağlantısı bütün azalan kitapları listeler.
 
 ### Kitaplar
 
 - Satıştan kaldırılmış olanlar dahil bütün kitaplar. Satışta olmayanlar soluk görünür.
 - **Fiyat** ve **Stok** kutularını değiştirip kutudan çıkınca değişiklik hemen kaydedilir.
+- Satıştaki bir kitabın stoğu eşiğin altındaysa yanında **Az kaldı**, hiç kalmadıysa **Tükendi** etiketi görünür. **Yalnızca stoğu azalanlar** kutusu listeyi bu kitaplarla sınırlar; sipariş vermeden önce neyin yenileneceğini buradan görebilirsiniz.
 - **Satışta** kutusunun işaretini kaldırmak kitabı müşterilerden gizler. Kitap silinmez, geçmiş siparişlerde görünmeye devam eder.
 - **Yeni kitap** ile kitap eklenir.
 

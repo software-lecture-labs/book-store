@@ -190,4 +190,17 @@ class CatalogAdminResourceTest {
         assertThat(admin.get("/api/v1/admin/books/stats").json().get("lowStockBelow").asInt()).isEqualTo(5);
         assertThat(dune.stock().quantity()).isEqualTo(4);
     }
+
+    @Test
+    void theBookListCanShowOnlyBooksRunningLow() {
+        shop.book("Plenty", "10.00", 50);
+
+        assertThat(admin.get("/api/v1/admin/books").json().get("totalElements").asInt()).isEqualTo(2);
+        JsonNode low = admin.get("/api/v1/admin/books?stockBelow=5").json();
+        assertThat(low.get("content").findValuesAsText("title")).containsExactly("Dune");
+        assertThat(admin.get("/api/v1/admin/books?stockBelow=4").json().get("totalElements").asInt()).isZero();
+        assertThat(admin.get("/api/v1/admin/books?stockBelow=0").status()).isEqualTo(422);
+        assertThat(admin.get("/api/v1/admin/books?stockBelow=few").status()).isEqualTo(400);
+        assertThat(customer.get("/api/v1/admin/books?stockBelow=5").status()).isEqualTo(403);
+    }
 }

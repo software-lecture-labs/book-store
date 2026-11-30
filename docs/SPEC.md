@@ -93,6 +93,7 @@ Book Store, kitap satışı yapan bir web uygulamasıdır. İki hedefi vardır:
 | ADM-6 | Kullanıcıları listeleme, pasife/aktife alma. | S |
 | ADM-7 | Yorumları listeleme ve uygunsuz yorumu kaldırma. | S |
 | ADM-8 | Özet ekranı: toplam kitap, stoğu azalan kitaplar, bekleyen siparişler. | C |
+| ADM-9 | Stok uyarısı: yönetici "stoğu azalan" eşiğini özet ekranında değiştirir (varsayılan 5, tarayıcıda hatırlanır). Kitaplar listesinde satıştaki kitaplardan stoğu eşiğin altında olanlar **Az kaldı**, stoğu biten **Tükendi** etiketiyle görünür; liste yalnızca stoğu azalanları gösterecek biçimde süzülebilir (`GET /api/v1/admin/books?stockBelow=`). | C |
 
 ### 3.7 Yorum ve puanlama (REV)
 

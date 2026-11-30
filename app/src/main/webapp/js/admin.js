@@ -1,9 +1,15 @@
 // What the administration pages share (ADR-0021): the role check, the tabs between the pages,
-// a pager and the category choices. The API checks the role on every call as well (ACC-6).
+// a pager, the category choices and the low-stock threshold (ADM-9). The API checks the role on
+// every call as well (ACC-6).
 
 import { $, fill, h } from './dom.js';
 import { t } from './i18n.js';
 import { startPage } from './layout.js';
+
+const LOW_STOCK_KEY = 'bookstore.lowStockBelow';
+
+/** The low-stock threshold until the administrator chooses another one. */
+export const DEFAULT_LOW_STOCK = 5;
 
 const TABS = [
   ['admin.html', 'admin.tabOverview'],
@@ -26,6 +32,49 @@ export async function startAdminPage() {
     h('a', { href, 'aria-current': page === href || (href === 'admin-books.html' && page === 'admin-book.html') ? 'page' : null },
       t(key))));
   return caller;
+}
+
+/**
+ * Returns the low-stock threshold the administrator chose on this browser (ADM-9).
+ *
+ * @returns {number} books with fewer copies than this are running low
+ */
+export function lowStockThreshold() {
+  try {
+    const stored = Number(localStorage.getItem(LOW_STOCK_KEY));
+    return Number.isInteger(stored) && stored >= 1 && stored <= 1000 ? stored : DEFAULT_LOW_STOCK;
+  } catch {
+    return DEFAULT_LOW_STOCK;
+  }
+}
+
+/**
+ * Remembers a low-stock threshold on this browser.
+ *
+ * @param {number} threshold a whole number from 1 to 1000
+ */
+export function rememberLowStockThreshold(threshold) {
+  try {
+    localStorage.setItem(LOW_STOCK_KEY, String(threshold));
+  } catch {
+    // Without storage the threshold lasts for this page only.
+  }
+}
+
+/**
+ * Returns the badge of a book on sale that is sold out or running low (ADM-9).
+ *
+ * @param {{active: boolean, stock: number}} book the book
+ * @returns {HTMLElement|null} the badge, or null if the book needs no attention
+ */
+export function stockBadge(book) {
+  if (!book.active) {
+    return null;
+  }
+  if (book.stock === 0) {
+    return h('span', { class: 'status CANCELLED' }, t('book.outOfStock'));
+  }
+  return book.stock < lowStockThreshold() ? h('span', { class: 'status' }, t('admin.lowStockBadge')) : null;
 }
 
 /**

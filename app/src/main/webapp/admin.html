@@ -17,8 +17,13 @@
   <div id="figures" class="figures" aria-live="polite"></div>
   <div class="two-columns">
     <section class="panel">
-      <h2 data-i18n="admin.lowStock"></h2>
+      <div class="heading-row">
+        <h2 data-i18n="admin.lowStock"></h2>
+        <label class="inline"><span data-i18n="admin.threshold"></span>
+          <input id="low-stock-below" type="number" min="1" max="1000" step="1" class="short"></label>
+      </div>
       <div id="low-stock"></div>
+      <p><a href="admin-books.html?lowStock=1" data-i18n="admin.allLowStock"></a></p>
     </section>
     <section class="panel">
       <h2 data-i18n="admin.waitingOrders"></h2>

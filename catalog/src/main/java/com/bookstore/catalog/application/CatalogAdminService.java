@@ -31,6 +31,7 @@ import com.bookstore.shared.kernel.paging.Page;
 import com.bookstore.shared.kernel.paging.PageRequest;
 import com.bookstore.shared.kernel.specification.Specification;
 import com.bookstore.shared.kernel.transaction.TransactionRunner;
+import com.bookstore.shared.kernel.validation.Guard;
 
 import java.text.Collator;
 import java.time.Year;
@@ -95,6 +96,15 @@ public class CatalogAdminService implements CatalogAdminFacade {
     @Override
     public Page<AdminBookRow> books(String text, PageRequest page) {
         return books.search(BookSpecifications.matchingText(text), BookSort.DEFAULT, page).map(CatalogMapper::rowOf);
+    }
+
+    @Override
+    public Page<AdminBookRow> lowStockBooks(String text, int stockBelow, PageRequest page) {
+        Guard.requirePositive(stockBelow, "stockBelow");
+        Specification<Book> runningLow = BookSpecifications.active()
+                .and(BookSpecifications.stockBelow(stockBelow))
+                .and(BookSpecifications.matchingText(text));
+        return books.search(runningLow, BookSort.DEFAULT, page).map(CatalogMapper::rowOf);
     }
 
     @Override

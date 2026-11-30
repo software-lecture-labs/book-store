@@ -29,6 +29,18 @@ public interface CatalogAdminFacade {
     Page<AdminBookRow> books(String text, PageRequest page);
 
     /**
+     * Lists the books on sale that are running low, by title, so the administrator can
+     * restock them (ADM-9).
+     *
+     * @param text       a fragment of the title, an author's name or the ISBN; {@code null} for all books
+     * @param stockBelow only books with fewer copies than this, at least 1
+     * @param page       which page
+     * @return the books
+     * @throws com.bookstore.shared.kernel.error.ValidationException if {@code stockBelow} is less than 1
+     */
+    Page<AdminBookRow> lowStockBooks(String text, int stockBelow, PageRequest page);
+
+    /**
      * Shows a book, even a deactivated one.
      *
      * @param bookId the book
