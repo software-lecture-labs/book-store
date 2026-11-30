@@ -9,6 +9,7 @@ import com.bookstore.sales.domain.OrderEventOutbox;
 import com.bookstore.sales.domain.OrderNumber;
 import com.bookstore.sales.domain.OrderRepository;
 import com.bookstore.sales.domain.OrderStatus;
+import com.bookstore.sales.domain.Shipment;
 import com.bookstore.shared.kernel.error.ConflictException;
 import com.bookstore.shared.kernel.error.NotFoundException;
 import com.bookstore.shared.kernel.paging.Page;
@@ -115,6 +116,31 @@ public class OrderAdminService implements OrderAdminFacade {
                 case CANCELLED -> cancel(found);
                 case CREATED -> found.status().requireCanMoveTo(OrderStatus.CREATED);
             }
+            Order saved = orders.save(found);
+            outbox.append(found.pullEvents());
+            return saved;
+        });
+        relay.relayQuietly();
+        return SalesMapper.detailsOf(order);
+    }
+
+    /**
+     * Ships a paid order with a courier and tracking number (ORD-12). The customer is notified of the
+     * status change like any other (ORD-9).
+     *
+     * @param orderNumber    the order number
+     * @param carrier        the courier's name
+     * @param trackingNumber the courier's tracking number
+     * @return the updated order
+     * @throws ConflictException if the order is not paid (ORD-6)
+     */
+    @Override
+    public OrderDetails ship(String orderNumber, String carrier, String trackingNumber) {
+        Shipment shipment = new Shipment(carrier, trackingNumber);
+        OrderNumber number = new OrderNumber(orderNumber);
+        Order order = transactions.inTransaction(() -> {
+            Order found = requireOrder(number);
+            found.ship(shipment, clock);
             Order saved = orders.save(found);
             outbox.append(found.pullEvents());
             return saved;

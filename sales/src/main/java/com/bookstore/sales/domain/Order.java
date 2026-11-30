@@ -18,6 +18,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * A confirmed purchase.
@@ -42,6 +43,7 @@ public class Order extends Entity<OrderId> {
     private OrderStatus status;
     private final Instant placedAt;
     private Instant statusChangedAt;
+    private Shipment shipment;
 
     private Order(OrderNumber number, CustomerId customerId, List<OrderLine> lines, Address shippingAddress,
                   PaymentMethod paymentMethod, Money shippingCost, OrderStatus status, Instant placedAt,
@@ -123,13 +125,15 @@ public class Order extends Entity<OrderId> {
      * @param status          the current status
      * @param placedAt        when the order was placed
      * @param statusChangedAt when the status last changed
+     * @param shipment        the courier and tracking number, or {@code null} if none was recorded
      * @return the order
      */
     public static Order reconstitute(OrderId id, int version, OrderNumber number, CustomerId customerId, List<OrderLine> lines,
                                 Address shippingAddress, PaymentMethod paymentMethod, Money shippingCost,
-                                OrderStatus status, Instant placedAt, Instant statusChangedAt) {
+                                OrderStatus status, Instant placedAt, Instant statusChangedAt, Shipment shipment) {
         Order order = new Order(number, customerId, lines, shippingAddress, paymentMethod, shippingCost, status,
                 placedAt, statusChangedAt);
+        order.shipment = shipment;
         order.markPersisted(id, version);
         return order;
     }
@@ -191,6 +195,11 @@ public class Order extends Entity<OrderId> {
         return statusChangedAt;
     }
 
+    /** @return the courier and tracking number, if they were recorded when the order shipped (ORD-12) */
+    public Optional<Shipment> shipment() {
+        return Optional.ofNullable(shipment);
+    }
+
     /**
      * Tells whether the order belongs to a customer.
      *
@@ -234,6 +243,20 @@ public class Order extends Entity<OrderId> {
      */
     public void ship(Clock clock) {
         moveTo(OrderStatus.SHIPPED, clock);
+    }
+
+    /**
+     * Records that the parcel was handed to a courier, with the number the customer can follow it
+     * with (ORD-12).
+     *
+     * @param handedTo the courier and tracking number
+     * @param clock    the clock giving the change time
+     * @throws ConflictException if the order is not paid yet, or already shipped, delivered or cancelled
+     */
+    public void ship(Shipment handedTo, Clock clock) {
+        Guard.requireNonNull(handedTo, "shipment");
+        moveTo(OrderStatus.SHIPPED, clock);
+        shipment = handedTo;
     }
 
     /**

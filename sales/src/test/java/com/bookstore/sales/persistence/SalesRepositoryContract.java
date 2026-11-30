@@ -18,6 +18,7 @@ import com.bookstore.sales.domain.OrderStatus;
 import com.bookstore.sales.domain.OrderStatusChanged;
 import com.bookstore.sales.domain.PaymentMethod;
 import com.bookstore.sales.domain.ProductSnapshot;
+import com.bookstore.sales.domain.Shipment;
 import com.bookstore.sales.domain.ShippingPolicy;
 import com.bookstore.shared.jdbc.JdbcExecutor;
 import com.bookstore.shared.kernel.error.ConflictException;
@@ -135,6 +136,21 @@ abstract class SalesRepositoryContract {
             assertThat(loaded.status()).isEqualTo(OrderStatus.PAID);
             assertThat(loaded.statusChangedAt()).isEqualTo(later.instant());
             assertThat(loaded.version()).isEqualTo(1);
+        }
+
+        @Test
+        void theShipmentIsStoredWithTheStatus() {
+            Order order = place(ayse, TestClock.CLOCK, Map.of(dune, 1));
+            order.markPaid(TestClock.CLOCK);
+            db.orders.save(order);
+            assertThat(db.orders.findById(order.id()).orElseThrow().shipment()).isEmpty();
+
+            order.ship(new Shipment("Yurtiçi Kargo", "YK-123456"), TestClock.CLOCK);
+            db.orders.save(order);
+
+            Order loaded = db.orders.findById(order.id()).orElseThrow();
+            assertThat(loaded.status()).isEqualTo(OrderStatus.SHIPPED);
+            assertThat(loaded.shipment()).contains(new Shipment("Yurtiçi Kargo", "YK-123456"));
         }
 
         @Test

@@ -48,4 +48,17 @@ public interface OrderAdminFacade {
      * @throws ConflictException   if the change is not allowed from the current status (ORD-6)
      */
     OrderDetails changeStatus(String orderNumber, String target);
+
+    /**
+     * Ships a paid order and records the courier and tracking number the customer will see (ORD-12).
+     *
+     * @param orderNumber    the order number
+     * @param carrier        the courier's name, for example {@code "Yurtiçi Kargo"}
+     * @param trackingNumber the courier's tracking number: letters, digits and hyphens
+     * @return the updated order
+     * @throws NotFoundException   if there is no such order
+     * @throws ValidationException if the courier or tracking number is blank, too long or malformed
+     * @throws ConflictException   if the order is not paid (ORD-6)
+     */
+    OrderDetails ship(String orderNumber, String carrier, String trackingNumber);
 }

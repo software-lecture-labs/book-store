@@ -12,6 +12,7 @@ import com.bookstore.sales.domain.OrderStatusChanged;
 import com.bookstore.shared.kernel.error.AccessDeniedException;
 import com.bookstore.shared.kernel.error.ConflictException;
 import com.bookstore.shared.kernel.error.NotFoundException;
+import com.bookstore.shared.kernel.error.ValidationException;
 import com.bookstore.shared.kernel.event.DomainEvent;
 import com.bookstore.shared.kernel.identity.CustomerId;
 import com.bookstore.shared.kernel.paging.Page;
@@ -80,6 +81,42 @@ class OrderManagementTest {
         assertThat(shop.catalog.stockOf(dune.id())).isEqualTo(6);
         assertThatThrownBy(() -> shop.orderAdmin.changeStatus(number, "CREATED"))
                 .isInstanceOf(ConflictException.class);
+    }
+
+    @Test
+    void administratorShipsWithATrackingNumberTheCustomerSees() {
+        String number = shop.buy(ayse, dune, 1).orderNumber();
+        shop.notifier.clear();
+
+        OrderDetails shipped = shop.orderAdmin.ship(number, "  Yurtiçi Kargo ", "YK-123456");
+
+        assertThat(shipped.status()).isEqualTo("SHIPPED");
+        assertThat(shipped.carrier()).isEqualTo("Yurtiçi Kargo");
+        OrderDetails seen = shop.myOrders.myOrder(ayse, number);
+        assertThat(seen.carrier()).isEqualTo("Yurtiçi Kargo");
+        assertThat(seen.trackingNumber()).isEqualTo("YK-123456");
+        assertThat(shop.notifier.events()).extracting(OrderManagementTest::newStatus)
+                .containsExactly(OrderStatus.SHIPPED);
+    }
+
+    @Test
+    void shippingNeedsAValidTrackingNumberAndAPaidOrder() {
+        String number = shop.buy(ayse, dune, 1).orderNumber();
+
+        assertThatThrownBy(() -> shop.orderAdmin.ship(number, "Yurtiçi Kargo", "YK 12/34"))
+                .isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> shop.orderAdmin.ship(number, " ", "YK-1")).isInstanceOf(ValidationException.class);
+        assertThat(shop.orderAdmin.order(number).status()).isEqualTo("PAID");
+        assertThat(shop.orderAdmin.order(number).trackingNumber()).isNull();
+
+        shop.orderAdmin.ship(number, "Aras Kargo", "AR-1");
+
+        assertThatThrownBy(() -> shop.orderAdmin.ship(number, "Aras Kargo", "AR-2"))
+                .isInstanceOfSatisfying(ConflictException.class,
+                        e -> assertThat(e.code()).isEqualTo(OrderStatus.ILLEGAL_TRANSITION));
+        assertThatThrownBy(() -> shop.orderAdmin.ship("BS-2026-999999", "Aras Kargo", "AR-3"))
+                .isInstanceOf(NotFoundException.class);
+        assertThat(shop.orderAdmin.order(number).trackingNumber()).isEqualTo("AR-1");
     }
 
     @Test
