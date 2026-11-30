@@ -40,7 +40,8 @@ final class SalesMapper {
                 order.lines().stream().map(SalesMapper::lineOf).toList(), order.shippingAddress(),
                 order.paymentMethod().name(), order.subtotal(), order.shippingCost(), order.total(),
                 order.shipment().map(Shipment::carrier).orElse(null),
-                order.shipment().map(Shipment::trackingNumber).orElse(null));
+                order.shipment().map(Shipment::trackingNumber).orElse(null),
+                order.couponCode().orElse(null), order.discount());
     }
 
     static List<CartNotice> noticesOf(List<CartAdjustment> adjustments) {

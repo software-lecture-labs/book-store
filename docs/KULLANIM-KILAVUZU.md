@@ -112,7 +112,8 @@ Bir kitabın adına tıklayınca kapak görseli, yazarlar, yayın bilgileri, fiy
    | Havale / EFT | **Oluşturuldu**; ödemeyi yönetici işaretler |
    | Kapıda ödeme | **Oluşturuldu**; ödemeyi yönetici işaretler |
 
-4. **Siparişi ver**'e basın. Sipariş numaranız *(örneğin `BS-2026-000001`)* gösterilir.
+4. Bir **indirim kuponunuz** varsa Özet bölümündeki kutuya yazıp **Uygula**'ya basın. Kupon geçerliyse indirim satırı ve yeni toplam görünür. Kargo ücreti indirimden önceki tutara göre hesaplanır.
+5. **Siparişi ver**'e basın. Sipariş numaranız *(örneğin `BS-2026-000001`)* gösterilir.
 
 Düğmeye iki kez basmak ya da bağlantı koptuktan sonra tekrar denemek ikinci bir sipariş açmaz; aynı sipariş gösterilir.
 
@@ -188,6 +189,12 @@ Bir kitaba yorum yazabilmek için o kitabı satın almış ve siparişin **Tesli
 - Takip numarasında yalnızca harf, rakam ve tire kullanılabilir *(ör. `YK-123456`)*. Girilen kargo firması ve takip numarası siparişin detayında hem yöneticiye hem müşteriye gösterilir ve müşteriye giden kargo bildirimine de eklenir. Takip numarası olmadan sipariş kargoya verilemez.
 
 - **İptal** edilen siparişin kitapları stoğa geri döner. Durum değişikliklerinde müşteriye bildirim gönderilir *(bu sürümde bildirimler sunucu günlüğüne yazılır)*.
+
+### Kuponlar
+
+- Bütün indirim kuponları; son günü en geç olan üstte.
+- **Yeni kupon** formunda kod *(3–20 harf, rakam ya da tire; büyük harfe çevrilir)*, indirim yüzdesi *(1–90)* ve son gün girilir. Aynı kod ikinci kez kullanılamaz.
+- **Açık** kutusunun işaretini kaldırınca kupon artık kullanılamaz; daha önce o kuponla verilen siparişler etkilenmez. Son günü geçen kupon kendiliğinden **Kullanılamaz** olur.
 
 ### Kullanıcılar
 

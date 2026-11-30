@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
@@ -38,8 +39,31 @@ public final class SalesRequests {
      *
      * @param addressId     one of the customer's saved addresses
      * @param paymentMethod {@code CREDIT_CARD}, {@code BANK_TRANSFER} or {@code CASH_ON_DELIVERY}
+     * @param couponCode    a discount coupon, optional (ORD-13)
      */
-    public record PlaceOrderRequest(@NotNull @Positive Long addressId, @NotBlank String paymentMethod) {
+    public record PlaceOrderRequest(@NotNull @Positive Long addressId, @NotBlank String paymentMethod,
+                                    @Size(max = 20) String couponCode) {
+    }
+
+    /**
+     * {@code POST /api/v1/admin/coupons} (ORD-13).
+     *
+     * @param code    3 to 20 letters, digits or hyphens
+     * @param percent the discount, from 1 to 90
+     * @param lastDay the last day it can be used, as {@code YYYY-MM-DD}
+     */
+    public record CouponRequest(
+            @NotBlank @Size(max = 20) String code,
+            @NotNull @Min(1) @Max(90) Integer percent,
+            @NotBlank @Pattern(regexp = "\\d{4}-\\d{2}-\\d{2}", message = "must be a date as YYYY-MM-DD") String lastDay) {
+    }
+
+    /**
+     * {@code PUT /api/v1/admin/coupons/{code}/active}.
+     *
+     * @param active whether customers may use the coupon
+     */
+    public record CouponActiveRequest(@NotNull Boolean active) {
     }
 
     /**

@@ -28,7 +28,8 @@ public class InMemoryOrderRepository extends InMemoryStore<OrderId, Order> imple
     protected Order copyOf(Order order) {
         return Order.reconstitute(order.id(), order.version(), order.number(), order.customerId(), order.lines(),
                 order.shippingAddress(), order.paymentMethod(), order.shippingCost(), order.status(), order.placedAt(),
-                order.statusChangedAt(), order.shipment().orElse(null));
+                order.statusChangedAt(), order.shipment().orElse(null), order.couponCode().orElse(null),
+                order.discount());
     }
 
     private static final Comparator<Order> NEWEST_FIRST =

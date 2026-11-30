@@ -153,6 +153,17 @@ export function formatDateTime(instant) {
 }
 
 /**
+ * Formats a calendar day of the API.
+ *
+ * @param {string} day an ISO-8601 date such as 2026-12-31
+ * @returns {string} the local date
+ */
+export function formatDate(day) {
+  const [year, month, date] = day.split('-').map(Number);
+  return new Intl.DateTimeFormat(locale(), { dateStyle: 'medium' }).format(new Date(year, month - 1, date));
+}
+
+/**
  * Returns the message for a failed call: the text for its problem code if there is one, else the
  * server's own detail.
  *

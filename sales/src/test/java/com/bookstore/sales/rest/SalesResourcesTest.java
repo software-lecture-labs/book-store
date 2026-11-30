@@ -38,7 +38,8 @@ class SalesResourcesTest {
             case "admin" -> Optional.of(new Caller(CustomerId.of(999), Caller.ADMIN));
             default -> Optional.empty();
         }, new CartResource(shop.cart, () -> visitorCart), new OrderResource(shop.checkout, shop.myOrders),
-                new OrderAdminResource(shop.orderAdmin));
+                new OrderAdminResource(shop.orderAdmin), new CouponResource(shop.coupons),
+                new AdminCouponResource(shop.coupons));
         anonymous = server.client();
         ayse = anonymous.as("ayse", "pw");
         mehmet = anonymous.as("mehmet", "pw");
@@ -183,6 +184,35 @@ class SalesResourcesTest {
         assertThat(seen.get("carrier").asText()).isEqualTo("Yurtiçi Kargo");
         assertThat(seen.get("trackingNumber").asText()).isEqualTo("YK-123456");
         assertThat(admin.put(shipmentPath, shipment).status()).isEqualTo(409);
+    }
+
+    @Test
+    void theAdministratorHandsOutACouponAndACustomerUsesIt() {
+        String coupon = "{\"code\": \"kitap10\", \"percent\": 10, \"lastDay\": \"2026-12-31\"}";
+        assertThat(ayse.post("/api/v1/admin/coupons", coupon).status()).isEqualTo(403);
+        assertThat(admin.post("/api/v1/admin/coupons", "{\"code\": \"X1\", \"percent\": 95, \"lastDay\": \"2026-12\"}")
+                .json().get("errors").findValuesAsText("field")).containsExactlyInAnyOrder("percent", "lastDay");
+        assertThat(admin.post("/api/v1/admin/coupons", coupon.replace("2026-12-31", "2026-02-31")).status()).isEqualTo(400);
+
+        HttpTestClient.Reply created = admin.post("/api/v1/admin/coupons", coupon);
+        assertThat(created.status()).isEqualTo(201);
+        assertThat(created.json().get("code").asText()).isEqualTo("KITAP10");
+        assertThat(admin.post("/api/v1/admin/coupons", coupon).code()).isEqualTo("coupon.code-taken");
+        assertThat(admin.get("/api/v1/admin/coupons").json().findValuesAsText("code")).containsExactly("KITAP10");
+
+        assertThat(anonymous.get("/api/v1/coupons/KITAP10").status()).isEqualTo(401);
+        assertThat(ayse.get("/api/v1/coupons/kitap10").json().get("percent").asInt()).isEqualTo(10);
+        assertThat(ayse.get("/api/v1/coupons/YOK").code()).isEqualTo("coupon.invalid");
+
+        ayse.post("/api/v1/cart/items", "{\"bookId\": " + dune.id().value() + ", \"quantity\": 1}");
+        JsonNode order = ayse.post("/api/v1/orders", "{\"addressId\": " + shop.defaultAddressId(ayseId)
+                + ", \"paymentMethod\": \"CREDIT_CARD\", \"couponCode\": \"KITAP10\"}").json();
+        assertThat(order.get("couponCode").asText()).isEqualTo("KITAP10");
+        assertThat(order.get("discount").get("amount").decimalValue()).isEqualByComparingTo("10.00");
+
+        assertThat(admin.put("/api/v1/admin/coupons/KITAP10/active", "{\"active\": false}").json().get("usable")
+                .asBoolean()).isFalse();
+        assertThat(ayse.get("/api/v1/coupons/KITAP10").status()).isEqualTo(422);
     }
 
     private static String placeOrder(long addressId) {

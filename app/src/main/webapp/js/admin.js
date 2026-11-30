@@ -16,6 +16,7 @@ const TABS = [
   ['admin-books.html', 'admin.tabBooks'],
   ['admin-catalog.html', 'admin.tabCatalog'],
   ['admin-orders.html', 'admin.tabOrders'],
+  ['admin-coupons.html', 'admin.tabCoupons'],
   ['admin-customers.html', 'admin.tabCustomers'],
   ['admin-reviews.html', 'admin.tabReviews'],
 ];

@@ -31,10 +31,12 @@ import com.bookstore.review.application.ReviewService;
 import com.bookstore.review.persistence.JdbcReviewRepository;
 import com.bookstore.sales.api.CartFacade;
 import com.bookstore.sales.api.CheckoutFacade;
+import com.bookstore.sales.api.CouponFacade;
 import com.bookstore.sales.api.OrderAdminFacade;
 import com.bookstore.sales.api.OrderFacade;
 import com.bookstore.sales.application.CartService;
 import com.bookstore.sales.application.CheckoutService;
+import com.bookstore.sales.application.CouponService;
 import com.bookstore.sales.application.OrderAdminService;
 import com.bookstore.sales.application.OrderEventRelay;
 import com.bookstore.sales.application.OrderNotificationObserver;
@@ -46,6 +48,7 @@ import com.bookstore.sales.domain.ShippingPolicy;
 import com.bookstore.sales.persistence.JdbcCartRepository;
 import com.bookstore.sales.persistence.JdbcOrderEventOutbox;
 import com.bookstore.sales.persistence.JdbcOrderNumberSequence;
+import com.bookstore.sales.persistence.JdbcCouponRepository;
 import com.bookstore.sales.persistence.JdbcOrderRepository;
 import com.bookstore.sales.persistence.JdbcOrderRequestLog;
 import com.bookstore.shared.jdbc.JdbcExecutor;
@@ -89,6 +92,7 @@ public final class BookstoreModule {
     private final CheckoutFacade checkout;
     private final OrderFacade orders;
     private final OrderAdminFacade orderAdmin;
+    private final CouponFacade coupons;
     private final OrderEventRelay relay;
     private final ReviewFacade reviews;
     private final CustomerAdminFacade customerAdmin;
@@ -136,9 +140,11 @@ public final class BookstoreModule {
         JdbcOrderEventOutbox outbox = new JdbcOrderEventOutbox(jdbc);
         this.relay = new OrderEventRelay(outbox, events, transactions, adapters.clock());
         this.cart = new CartService(stock, cartRepository, shipping, transactions);
+        JdbcCouponRepository couponRepository = new JdbcCouponRepository(jdbc);
         this.checkout = new CheckoutService(directory, cartRepository, stock, orderRepository,
                 new JdbcOrderNumberSequence(jdbc, transactions), new JdbcOrderRequestLog(jdbc), adapters.paymentGateway(),
-                shipping, transactions, outbox, relay, adapters.clock());
+                shipping, couponRepository, transactions, outbox, relay, adapters.clock());
+        this.coupons = new CouponService(couponRepository, transactions, adapters.clock());
         this.orders = new OrderService(orderRepository);
         this.orderAdmin = new OrderAdminService(orderRepository, stock, transactions, outbox, relay, adapters.clock());
         PurchaseHistoryService purchases = new PurchaseHistoryService(orderRepository);
@@ -202,6 +208,11 @@ public final class BookstoreModule {
     /** @return order management for administrators */
     public OrderAdminFacade orderAdmin() {
         return orderAdmin;
+    }
+
+    /** @return discount coupons (ORD-13) */
+    public CouponFacade coupons() {
+        return coupons;
     }
 
     /** @return the relay of order events from the outbox; tests run it as the server's timer would */

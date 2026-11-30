@@ -3,6 +3,7 @@ package com.bookstore.sales.persistence;
 import com.bookstore.catalog.domain.Book;
 import com.bookstore.catalog.persistence.CatalogDb;
 import com.bookstore.customer.persistence.CustomerDb;
+import com.bookstore.sales.domain.CouponRepository;
 import com.bookstore.sales.domain.CartRepository;
 import com.bookstore.sales.domain.OrderNumberSequence;
 import com.bookstore.sales.domain.OrderEventOutbox;
@@ -27,6 +28,7 @@ public final class SalesDb {
     public final OrderNumberSequence orderNumbers;
     public final OrderRequestLog requests;
     public final OrderEventOutbox outbox;
+    public final CouponRepository coupons;
 
     /** Creates a fresh H2 database. */
     public SalesDb() {
@@ -47,6 +49,7 @@ public final class SalesDb {
         this.orderNumbers = new JdbcOrderNumberSequence(jdbc, database.transactions());
         this.requests = new JdbcOrderRequestLog(jdbc);
         this.outbox = new JdbcOrderEventOutbox(jdbc);
+        this.coupons = new JdbcCouponRepository(jdbc);
     }
 
     private SalesDb(CatalogDb catalog, CustomerDb customers) {
@@ -58,6 +61,7 @@ public final class SalesDb {
         this.orderNumbers = new InMemoryOrderNumberSequence();
         this.requests = new InMemoryOrderRequestLog();
         this.outbox = new InMemoryOrderEventOutbox();
+        this.coupons = new InMemoryCouponRepository();
     }
 
     /**

@@ -9,6 +9,7 @@ import com.bookstore.sales.api.CartRef;
 import com.bookstore.sales.api.OrderDetails;
 import com.bookstore.sales.api.PaymentDeclinedException;
 import com.bookstore.sales.api.PlaceOrderCommand;
+import com.bookstore.sales.domain.Coupon;
 import com.bookstore.sales.domain.Order;
 import com.bookstore.sales.domain.OrderPlaced;
 import com.bookstore.sales.domain.OrderRequest;
@@ -20,6 +21,7 @@ import com.bookstore.shared.kernel.error.RuleViolationException;
 import com.bookstore.shared.kernel.identity.CustomerId;
 import com.bookstore.shared.kernel.money.Money;
 
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -184,7 +186,8 @@ class CheckoutServiceTest {
             }
         };
         CheckoutService repeat = new CheckoutService(shop.customers, shop.carts, shop.catalog, shop.orders,
-                shop.orderNumbers, lateLog, shop.payments, shop.shipping, shop.transactions, shop.outbox, shop.relay,
+                shop.orderNumbers, lateLog, shop.payments, shop.shipping, shop.couponRepository, shop.transactions,
+                shop.outbox, shop.relay,
                 SalesShop.CLOCK);
 
         OrderDetails answer = repeat.placeOrder(new PlaceOrderCommand(customerId, address, "CREDIT_CARD", "k-1"));
@@ -216,6 +219,59 @@ class CheckoutServiceTest {
 
         assertThat(shop.orders.count()).isEqualTo(2);
         assertThat(shop.requests.size()).isEqualTo(1);
+    }
+
+    @Test
+    void aCouponTakesItsPercentageOffTheBooksButNotTheShipping() {
+        shop.coupons.create("kitap10", 10, LocalDate.of(2026, 12, 31));
+        shop.cart.add(cart, dune.id(), 2);
+        shop.cart.add(cart, madonna.id(), 1);
+
+        OrderDetails order = shop.checkout.placeOrder(new PlaceOrderCommand(customerId, shop.defaultAddressId(customerId),
+                "CREDIT_CARD", null, " Kitap10 "));
+
+        assertThat(order.couponCode()).isEqualTo("KITAP10");
+        assertThat(order.subtotal()).isEqualTo(Money.of("245.50"));
+        assertThat(order.discount()).isEqualTo(Money.of("24.55"));
+        assertThat(order.shippingCost()).isEqualTo(Money.of("49.90"));
+        assertThat(order.total()).isEqualTo(Money.of("270.85"));
+        assertThat(shop.payments.charged()).containsExactly(Money.of("270.85"));
+    }
+
+    @Test
+    void anUnknownExpiredOrSwitchedOffCouponPlacesNoOrder() {
+        shop.coupons.create("ESKI", 10, LocalDate.of(2026, 11, 14));
+        shop.coupons.create("KAPALI", 10, LocalDate.of(2026, 12, 31));
+        shop.coupons.setActive("KAPALI", false);
+        shop.cart.add(cart, dune.id(), 1);
+        long address = shop.defaultAddressId(customerId);
+
+        for (String code : new String[] {"YOK", "x", "KAPALI"}) {
+            assertThatThrownBy(() -> shop.checkout.placeOrder(
+                    new PlaceOrderCommand(customerId, address, "CREDIT_CARD", null, code)))
+                    .isInstanceOfSatisfying(RuleViolationException.class,
+                            e -> assertThat(e.code()).isEqualTo(Coupon.INVALID));
+        }
+        assertThat(shop.orders.count()).isZero();
+        assertThat(shop.cart.view(cart).isEmpty()).isFalse();
+
+        OrderDetails lastDay = shop.checkout.placeOrder(new PlaceOrderCommand(customerId, address, "CREDIT_CARD",
+                null, "ESKI"));
+        assertThat(lastDay.discount()).isEqualTo(Money.of("10.00"));
+    }
+
+    @Test
+    void theSameKeyWithAnotherCouponIsAnotherRequest() {
+        shop.coupons.create("KITAP10", 10, LocalDate.of(2026, 12, 31));
+        shop.cart.add(cart, dune.id(), 1);
+        long address = shop.defaultAddressId(customerId);
+        shop.checkout.placeOrder(new PlaceOrderCommand(customerId, address, "CREDIT_CARD", "k-9", "KITAP10"));
+
+        assertThat(shop.checkout.placeOrder(new PlaceOrderCommand(customerId, address, "CREDIT_CARD", "k-9", "kitap10"))
+                .couponCode()).isEqualTo("KITAP10");
+        assertThatThrownBy(() -> shop.checkout.placeOrder(new PlaceOrderCommand(customerId, address, "CREDIT_CARD", "k-9")))
+                .isInstanceOfSatisfying(RuleViolationException.class,
+                        e -> assertThat(e.code()).isEqualTo(CheckoutService.KEY_REUSED));
     }
 
     private OrderDetails place(String method) {

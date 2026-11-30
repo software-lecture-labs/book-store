@@ -87,6 +87,8 @@ async function showOrder(orderNumber) {
               h('td', { class: 'number' }, formatMoney(line.lineTotal))))))),
           h('dl', { class: 'totals' },
             h('dt', {}, t('cart.subtotal')), h('dd', {}, formatMoney(order.subtotal)),
+            order.couponCode ? [h('dt', {}, t('checkout.discount', { code: order.couponCode })),
+              h('dd', {}, '−', formatMoney(order.discount))] : null,
             h('dt', {}, t('cart.shipping')), h('dd', {}, formatMoney(order.shippingCost)),
             h('dt', { class: 'grand' }, t('cart.total')), h('dd', { class: 'grand' }, formatMoney(order.total))))));
   } catch (error) {

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.bookstore.customer.domain.Customer;
+import com.bookstore.sales.domain.Coupon;
 import com.bookstore.sales.domain.Cart;
 import com.bookstore.sales.domain.CartItem;
 import com.bookstore.sales.domain.Order;
@@ -32,6 +33,7 @@ import com.bookstore.shared.kernel.testing.TestClock;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.Year;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -208,6 +210,47 @@ abstract class SalesRepositoryContract {
             Order order = Order.place(db.orderNumbers.next(Year.of(2026)), customer.id(), cart, products,
                     TestAddresses.home(), PaymentMethod.BANK_TRANSFER, ShippingPolicy.standard(), clock);
             return db.orders.save(order);
+        }
+    }
+
+    @Nested
+    class Coupons {
+
+        private final Customer ayse = db.customers.customer("ayse@example.com");
+        private final ProductSnapshot dune = snapshotOf(db.catalog.book("Dune", "100", 10));
+
+        @Test
+        void couponsAreStoredChangedAndListedLatestFirst() {
+            db.coupons.save(Coupon.create("kitap10", 10, LocalDate.of(2026, 12, 31)));
+            db.coupons.save(Coupon.create("YAZ-25", 25, LocalDate.of(2027, 6, 30)));
+
+            Coupon loaded = db.coupons.findByCode("KITAP10").orElseThrow();
+            assertThat(loaded.percent()).isEqualTo(10);
+            assertThat(loaded.lastDay()).isEqualTo(LocalDate.of(2026, 12, 31));
+            assertThat(loaded.isActive()).isTrue();
+            assertThat(db.coupons.exists("KITAP10")).isTrue();
+            assertThat(db.coupons.exists("NONE")).isFalse();
+
+            loaded.deactivate();
+            db.coupons.save(loaded);
+            assertThat(db.coupons.findByCode("KITAP10").orElseThrow().isActive()).isFalse();
+            assertThat(db.coupons.findAll()).extracting(Coupon::code).containsExactly("YAZ-25", "KITAP10");
+        }
+
+        @Test
+        void anOrderKeepsItsCouponAndDiscount() {
+            Coupon coupon = db.coupons.save(Coupon.create("KITAP10", 10, LocalDate.of(2026, 12, 31)));
+            Cart cart = Cart.forCustomer(ayse.id());
+            cart.add(dune, 2);
+            Order order = db.orders.save(Order.place(db.orderNumbers.next(Year.of(2026)), ayse.id(), cart,
+                    Map.of(dune.bookId(), dune), TestAddresses.home(), PaymentMethod.BANK_TRANSFER,
+                    ShippingPolicy.standard(), coupon, TestClock.CLOCK));
+
+            Order loaded = db.orders.findById(order.id()).orElseThrow();
+
+            assertThat(loaded.couponCode()).contains("KITAP10");
+            assertThat(loaded.discount()).isEqualTo(Money.of("20.00"));
+            assertThat(loaded.total()).isEqualTo(order.total());
         }
     }
 

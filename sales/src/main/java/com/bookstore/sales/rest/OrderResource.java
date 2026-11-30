@@ -96,7 +96,8 @@ public class OrderResource {
         }
         try {
             OrderDetails order = checkout.placeOrder(
-                    new PlaceOrderCommand(me(security), form.addressId(), form.paymentMethod(), idempotencyKey));
+                    new PlaceOrderCommand(me(security), form.addressId(), form.paymentMethod(), idempotencyKey,
+                            form.couponCode()));
             return Response.created(URI.create("orders/" + order.orderNumber())).entity(order).build();
         } catch (CartChangedException changed) {
             throw WebException.conflict(changed.code(), changed.getMessage(),

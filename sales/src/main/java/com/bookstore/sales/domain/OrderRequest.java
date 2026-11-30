@@ -44,6 +44,19 @@ public record OrderRequest(CustomerId customerId, String key, String fingerprint
     }
 
     /**
+     * Describes what an order request with a discount coupon asked for (ORD-13). Without a coupon
+     * it is the same as {@link #fingerprintOf(long, PaymentMethod)}.
+     *
+     * @param addressId     the delivery address
+     * @param paymentMethod the payment method
+     * @param couponCode    the coupon code in capitals, or {@code null}
+     * @return the fingerprint
+     */
+    public static String fingerprintOf(long addressId, PaymentMethod paymentMethod, String couponCode) {
+        return fingerprintOf(addressId, paymentMethod) + (couponCode == null ? "" : ":" + couponCode);
+    }
+
+    /**
      * Tells whether a repeat asks for the same thing.
      *
      * @param otherFingerprint the repeat's fingerprint
