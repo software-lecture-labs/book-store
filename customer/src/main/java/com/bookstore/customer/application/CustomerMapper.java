@@ -18,7 +18,8 @@ final class CustomerMapper {
     static CustomerView viewOf(Customer customer) {
         return new CustomerView(customer.id(), customer.email().value(), customer.name().firstName(),
                 customer.name().lastName(), customer.role().name(), customer.registeredAt(),
-                customer.addresses().stream().map(address -> addressOf(customer, address)).toList());
+                customer.addresses().stream().map(address -> addressOf(customer, address)).toList(),
+                customer.preferences().language().code(), customer.preferences().theme().code());
     }
 
     static CustomerView.AddressView addressOf(Customer owner, SavedAddress address) {

@@ -36,7 +36,7 @@ public class InMemoryCustomerRepository extends InMemoryStore<CustomerId, Custom
                 .toList();
         return Customer.reconstitute(customer.id(), customer.version(), customer.email(), customer.name(),
                 customer.passwordHash(), customer.role(), customer.isActive(), customer.registeredAt(), addresses,
-                customer.defaultAddress().map(SavedAddress::id).orElse(null));
+                customer.defaultAddress().map(SavedAddress::id).orElse(null), customer.preferences());
     }
 
     @Override

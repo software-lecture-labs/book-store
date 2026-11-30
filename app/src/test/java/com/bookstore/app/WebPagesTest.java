@@ -183,6 +183,19 @@ class WebPagesTest {
         }
     }
 
+    /** ACC-8: the dark theme a customer chooses has exactly the colours of the device's dark theme. */
+    @Test
+    void theChosenDarkThemeMatchesTheDevicesDarkTheme() {
+        String css = read(WEBAPP.resolve("css/site.css"));
+        int device = css.indexOf("@media (prefers-color-scheme: dark)");
+        int chosen = css.indexOf(":root[data-theme=\"dark\"] {");
+        assertThat(chosen).as("the chosen dark theme").isPositive();
+        assertThat(colours(css.substring(chosen, css.indexOf('}', chosen))))
+                .isNotEmpty()
+                .isEqualTo(colours(css.substring(device, css.indexOf("}\n}", device))));
+        List.of("system", "light", "dark").forEach(code -> assertThat(turkish).containsKey("theme." + code));
+    }
+
     private static Map<String, String> colours(String block) {
         Map<String, String> colours = new HashMap<>();
         Matcher matcher = Pattern.compile("--([a-z-]+):\\s*(#[0-9a-fA-F]{6})").matcher(block);

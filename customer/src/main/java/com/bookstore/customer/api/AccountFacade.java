@@ -10,7 +10,7 @@ import java.util.Optional;
 
 /**
  * What a customer can do with their own account: register, sign in, keep the profile and the
- * address book up to date (ACC-1 – ACC-5).
+ * address book and the page preferences up to date (ACC-1 – ACC-5, ACC-8).
  */
 public interface AccountFacade {
 
@@ -81,6 +81,18 @@ public interface AccountFacade {
      * @throws ValidationException if the current password is wrong or the new one breaks a rule
      */
     void changePassword(CustomerId customerId, String currentPassword, String newPassword);
+
+    /**
+     * Keeps the language and colour theme the customer chose for the pages, so they follow the
+     * customer to another device (ACC-8).
+     *
+     * @param customerId the customer
+     * @param language   {@code tr} or {@code en}
+     * @param theme      {@code system}, {@code light} or {@code dark}
+     * @return the updated profile
+     * @throws ValidationException if either value is unknown
+     */
+    CustomerView changePreferences(CustomerId customerId, String language, String theme);
 
     /**
      * Saves a new address (ACC-5).

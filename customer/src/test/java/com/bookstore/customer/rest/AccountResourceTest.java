@@ -85,6 +85,23 @@ class AccountResourceTest {
     }
 
     @Test
+    void pagePreferencesFollowTheAccount() {
+        anonymous.post("/api/v1/customers", REGISTRATION.formatted(CustomerShop.PASSWORD));
+        String preferences = "{\"language\": \"en\", \"theme\": \"dark\"}";
+
+        assertThat(anonymous.put("/api/v1/me/preferences", preferences).status()).isEqualTo(401);
+        assertThat(ayse.get("/api/v1/me").json().get("language").asText()).isEqualTo("tr");
+        assertThat(ayse.put("/api/v1/me/preferences", "{\"language\": \"en\"}").status()).isEqualTo(400);
+        assertThat(ayse.put("/api/v1/me/preferences", "{\"language\": \"de\", \"theme\": \"dark\"}").status())
+                .isEqualTo(422);
+
+        JsonNode changed = ayse.put("/api/v1/me/preferences", preferences).json();
+        assertThat(changed.get("language").asText()).isEqualTo("en");
+        assertThat(changed.get("theme").asText()).isEqualTo("dark");
+        assertThat(ayse.get("/api/v1/me").json().get("theme").asText()).isEqualTo("dark");
+    }
+
+    @Test
     void passwordChangeTakesEffectAtOnce() {
         anonymous.post("/api/v1/customers", REGISTRATION.formatted(CustomerShop.PASSWORD));
 

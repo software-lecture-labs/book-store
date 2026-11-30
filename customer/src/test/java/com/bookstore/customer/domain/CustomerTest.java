@@ -31,6 +31,26 @@ class CustomerTest {
     }
 
     @Test
+    void startsWithTheDefaultPreferencesAndKeepsTheChosenOnes() {
+        assertThat(customer.preferences()).isEqualTo(new Preferences(Preferences.Language.TR, Preferences.Theme.SYSTEM));
+
+        customer.changePreferences(Preferences.of("EN", "dark"));
+
+        assertThat(customer.preferences().language().code()).isEqualTo("en");
+        assertThat(customer.preferences().theme().code()).isEqualTo("dark");
+    }
+
+    @Test
+    void unknownPreferencesAreRefused() {
+        assertThatThrownBy(() -> Preferences.of("de", "dark"))
+                .isInstanceOfSatisfying(ValidationException.class, e -> assertThat(e.violations())
+                        .singleElement().satisfies(v -> assertThat(v.field()).isEqualTo("language")));
+        assertThatThrownBy(() -> Preferences.of("tr", "pink")).isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> Preferences.of("tr", " ")).isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> customer.changePreferences(null)).isInstanceOf(ValidationException.class);
+    }
+
+    @Test
     void publicNameHidesMostOfTheLastName() {
         assertThat(new PersonName("Ayşe", "Yılmaz").publicName()).isEqualTo("Ayşe Y.");
         assertThat(new PersonName("Mehmet Ali", "Özdemir").publicName()).isEqualTo("Mehmet Ali Ö.");
@@ -58,7 +78,8 @@ class CustomerTest {
     void addressesAreFoundByIdAndTheDefaultMovesWhenItIsRemoved() {
         Customer stored = Customer.reconstitute(CustomerId.of(1), 0, Email.of("a@b.co"), new PersonName("A", "B"), "hash", Role.CUSTOMER,
                 true, NOW, List.of(SavedAddress.reconstitute(AddressId.of(10), 0, "Ev", home()),
-                        SavedAddress.reconstitute(AddressId.of(11), 0, "İş", home())), AddressId.of(10));
+                        SavedAddress.reconstitute(AddressId.of(11), 0, "İş", home())), AddressId.of(10),
+                Preferences.DEFAULT);
 
         assertThat(stored.defaultAddress()).map(SavedAddress::label).contains("Ev");
 

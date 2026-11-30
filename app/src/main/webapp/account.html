@@ -36,6 +36,23 @@
         <p class="hint" data-i18n="register.passwordHint"></p>
         <div class="actions"><button type="submit" data-i18n="account.changePassword"></button></div>
       </form>
+
+      <form id="preferences" class="panel">
+        <h2 data-i18n="account.preferences"></h2>
+        <div class="field"><label for="language" data-i18n="nav.language"></label>
+          <select id="language" name="language">
+            <option value="tr" data-i18n="language.tr"></option>
+            <option value="en" data-i18n="language.en"></option>
+          </select></div>
+        <div class="field"><label for="theme" data-i18n="account.theme"></label>
+          <select id="theme" name="theme">
+            <option value="system" data-i18n="theme.system"></option>
+            <option value="light" data-i18n="theme.light"></option>
+            <option value="dark" data-i18n="theme.dark"></option>
+          </select></div>
+        <p class="hint" data-i18n="account.preferencesHint"></p>
+        <div class="actions"><button type="submit" data-i18n="account.savePreferences"></button></div>
+      </form>
     </div>
 
     <div>

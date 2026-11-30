@@ -7,6 +7,7 @@ import com.bookstore.customer.domain.AddressId;
 import com.bookstore.customer.domain.Customer;
 import com.bookstore.customer.domain.Email;
 import com.bookstore.customer.domain.PersonName;
+import com.bookstore.customer.domain.Preferences;
 import com.bookstore.customer.domain.Role;
 import com.bookstore.customer.domain.SavedAddress;
 import com.bookstore.shared.kernel.error.ConflictException;
@@ -92,6 +93,18 @@ abstract class CustomerRepositoryContract {
         assertThat(loaded.passwordHash()).isEqualTo("{hash}new");
         assertThat(loaded.isActive()).isFalse();
         assertThat(loaded.version()).isEqualTo(1);
+    }
+
+    @Test
+    void preferencesAreStored() {
+        Customer customer = db.customer("ayse@example.com");
+        assertThat(db.customers.findById(customer.id()).orElseThrow().preferences()).isEqualTo(Preferences.DEFAULT);
+
+        customer.changePreferences(new Preferences(Preferences.Language.EN, Preferences.Theme.DARK));
+        db.customers.save(customer);
+
+        assertThat(db.customers.findById(customer.id()).orElseThrow().preferences())
+                .isEqualTo(new Preferences(Preferences.Language.EN, Preferences.Theme.DARK));
     }
 
     @Test

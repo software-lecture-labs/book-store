@@ -19,8 +19,9 @@
   color-scheme: light dark;
 }
 
+/* The theme follows the device unless the customer chose one (ACC-8): data-theme on <html>. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --paper: #1c1816;
     --surface: #26211e;
     --ink: #f1e9e1;
@@ -37,6 +38,26 @@
     --shadow: none;
   }
 }
+
+:root[data-theme="dark"] {
+  --paper: #1c1816;
+  --surface: #26211e;
+  --ink: #f1e9e1;
+  --muted: #b3a79c;
+  --line: #3b3430;
+  --accent: #e08a5a;
+  --accent-ink: #1c1816;
+  --accent-soft: #3a2a20;
+  --success: #8fd19c;
+  --success-soft: #1f3324;
+  --danger: #f19a9a;
+  --danger-soft: #3b2222;
+  --star: #e3a63c;
+  --shadow: none;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] { color-scheme: light; }
 
 * { box-sizing: border-box; }
 
