@@ -24,6 +24,7 @@ Each module's migrations live in `src/main/resources/db/migration/<module>` with
 - Commit messages in English, imperative, one topic each.
 - A change that makes or changes an architectural decision adds or amends an ADR in `docs/adr/` in the same commit. Accepted ADRs are never deleted; superseded points get a dated note.
 - If a curriculum topic moves or a planned class name changes, update `docs/CURRICULUM-MAP.md` in the same change.
+- Every change updates the documentation in the same commit, so the docs never describe old behaviour. Check each of these and update the ones the change touches: `README.md` (status, features), `docs/SPEC.md` (a new or changed requirement gets its own id), `docs/KULLANIM-KILAVUZU.md` (anything a customer or administrator sees or does), `docs/ROADMAP.md` (progress), `docs/ARCHITECTURE.md` (modules, packages, endpoints, tables) and the "Current state vs target" section of this file. A change is not finished while one of them is out of date; say in the commit or PR which documents were updated.
 
 ## Target architecture
 
