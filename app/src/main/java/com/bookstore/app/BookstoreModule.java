@@ -14,13 +14,16 @@ import com.bookstore.catalog.persistence.JdbcCategoryRepository;
 import com.bookstore.customer.api.AccountFacade;
 import com.bookstore.customer.api.CustomerAdminFacade;
 import com.bookstore.customer.api.FavoriteFacade;
+import com.bookstore.customer.api.PasswordResetFacade;
 import com.bookstore.customer.application.AccountService;
 import com.bookstore.customer.application.CustomerAdminService;
 import com.bookstore.customer.application.CustomerDirectoryService;
 import com.bookstore.customer.application.FavoriteService;
+import com.bookstore.customer.application.PasswordResetService;
 import com.bookstore.customer.domain.PasswordHasher;
 import com.bookstore.customer.persistence.JdbcCustomerRepository;
 import com.bookstore.customer.persistence.JdbcFavoriteRepository;
+import com.bookstore.customer.persistence.JdbcPasswordResetRepository;
 import com.bookstore.review.api.ReviewAdminFacade;
 import com.bookstore.review.api.ReviewFacade;
 import com.bookstore.review.application.ReviewAdminService;
@@ -80,6 +83,7 @@ public final class BookstoreModule {
     private final CatalogAdminFacade catalogAdmin;
     private final AccountFacade accounts;
     private final FavoriteFacade favorites;
+    private final PasswordResetFacade passwordResets;
     private final CartFacade cart;
     private final CheckoutFacade checkout;
     private final OrderFacade orders;
@@ -122,6 +126,8 @@ public final class BookstoreModule {
                 adapters.clock());
         this.favorites = new FavoriteService(new JdbcFavoriteRepository(jdbc), new CatalogBookAdapter(stock),
                 transactions, adapters.clock());
+        this.passwordResets = new PasswordResetService(customerRepository, new JdbcPasswordResetRepository(jdbc),
+                adapters.passwordHasher(), adapters.notifier(), transactions, adapters.clock());
 
         // sales
         JdbcCartRepository cartRepository = new JdbcCartRepository(jdbc);
@@ -170,6 +176,11 @@ public final class BookstoreModule {
     /** @return the signed-in customer's favorite-book use cases */
     public FavoriteFacade favorites() {
         return favorites;
+    }
+
+    /** @return resetting a forgotten password (ACC-9) */
+    public PasswordResetFacade passwordResets() {
+        return passwordResets;
     }
 
     /** @return visitors' and customers' carts */
