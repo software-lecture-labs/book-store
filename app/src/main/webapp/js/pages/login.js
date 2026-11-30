@@ -21,6 +21,9 @@ if (caller) {
 if (param('registered')) {
   showMessage(t('login.registered'), 'success');
 }
+if (param('reset')) {
+  showMessage(t('login.passwordReset'), 'success');
+}
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();

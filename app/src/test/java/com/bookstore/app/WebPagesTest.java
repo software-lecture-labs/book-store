@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.bookstore.catalog.domain.InsufficientStockException;
 import com.bookstore.catalog.domain.Language;
+import com.bookstore.customer.domain.PasswordReset;
 import com.bookstore.sales.api.CartChangedException;
 import com.bookstore.sales.api.PaymentDeclinedException;
 import com.bookstore.sales.application.CheckoutService;
@@ -103,6 +104,8 @@ class WebPagesTest {
                 // Phase 8, the administrator's endpoints (ADR-0021).
                 "book.isbn-taken", "author.in-use", "category.in-use", "category.has-children", "category.name-taken",
                 "customer.admin-protected", "request.unreadable",
+                // ACC-9, forgotten passwords.
+                PasswordReset.INVALID,
                 // Phase 9, lost updates (ADR-0022).
                 WebException.preconditionFailed().code(), ConflictException.CONCURRENT_MODIFICATION,
                 CheckoutService.KEY_REUSED, OrderRequestLog.DUPLICATE_KEY));

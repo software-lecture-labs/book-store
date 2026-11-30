@@ -79,6 +79,7 @@ Book Store, kitap satışı yapan bir web uygulamasıdır. İki hedefi vardır:
 | ACC-5 | Müşteri birden çok teslimat adresi kaydeder, birini varsayılan yapar. | S |
 | ACC-6 | Roller: `CUSTOMER`, `ADMIN`. Yönetim ekranları ve yönetim API'si yalnızca `ADMIN` rolüne açıktır. | M |
 | ACC-7 | Pasife alınan kullanıcı giriş yapamaz. | S |
+| ACC-9 | Parolasını unutan müşteri, giriş sayfasındaki **Parolamı unuttum** bağlantısıyla e-posta adresini yazar; 30 dakika geçerli, tek kullanımlık bir sıfırlama bağlantısı üretilir (e-posta **gönderilmez**, ORD-9 gibi log'a yazılır). Bağlantıyla yeni parola ACC-2 kurallarıyla belirlenir; kullanılınca müşterinin diğer bağlantıları da geçersiz olur. Kayıtlı olmayan ya da pasif bir adres için de aynı yanıt verilir. Bağlantının yalnızca SHA-256 özeti saklanır. | C |
 
 ### 3.6 Yönetim paneli (ADM)
 

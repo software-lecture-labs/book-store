@@ -74,6 +74,31 @@ public final class AccountRequests {
     }
 
     /**
+     * {@code POST /api/v1/password-resets} (ACC-9).
+     *
+     * @param email the address the account is registered with
+     */
+    public record ResetLinkRequest(@NotBlank @Email @Size(max = 254) String email) {
+    }
+
+    /**
+     * {@code PUT /api/v1/password-resets} (ACC-9).
+     *
+     * @param token       the token from the reset link
+     * @param newPassword the new password
+     */
+    public record PasswordResetRequest(
+            @NotBlank @Size(max = 200) String token,
+            @NotBlank @Size(max = 200) String newPassword) {
+
+        /** Hides the token and the password when the request is logged. */
+        @Override
+        public String toString() {
+            return "PasswordResetRequest[***]";
+        }
+    }
+
+    /**
      * {@code POST /api/v1/me/addresses} and {@code PUT /api/v1/me/addresses/{id}}.
      *
      * @param label       the customer's name for the address, for example "Ev"

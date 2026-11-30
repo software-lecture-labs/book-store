@@ -2,6 +2,7 @@ package com.bookstore.customer.persistence;
 
 import com.bookstore.customer.domain.Customer;
 import com.bookstore.customer.domain.CustomerRepository;
+import com.bookstore.customer.domain.PasswordResetRepository;
 import com.bookstore.customer.domain.Email;
 import com.bookstore.customer.domain.PersonName;
 import com.bookstore.shared.jdbc.JdbcExecutor;
@@ -18,6 +19,7 @@ public final class CustomerDb {
 
     public final JdbcExecutor jdbc;
     public final CustomerRepository customers;
+    public final PasswordResetRepository resets;
 
     /** Creates a database with only the customer module's tables. */
     public CustomerDb() {
@@ -32,11 +34,13 @@ public final class CustomerDb {
     public CustomerDb(TestDatabase database) {
         jdbc = database.jdbc();
         customers = new JdbcCustomerRepository(jdbc);
+        resets = new JdbcPasswordResetRepository(jdbc);
     }
 
     private CustomerDb(CustomerRepository customers) {
         this.jdbc = null;
         this.customers = customers;
+        this.resets = new InMemoryPasswordResetRepository();
     }
 
     /**

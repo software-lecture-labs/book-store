@@ -94,6 +94,7 @@ Bir kitabın adına tıklayınca kapak görseli, yazarlar, yayın bilgileri, fiy
 
 - **Kayıt ol:** ad, soyad, e-posta ve parola. Parola en az 8 karakter olmalı, en az bir harf ve bir rakam içermeli. Kayıttan sonra otomatik olarak giriş yapılır.
 - **Giriş yap / Çıkış yap:** sağ üstte. Giriş yapınca adınız ve **Siparişlerim**, **Hesabım** bağlantıları görünür.
+- **Parolamı unuttum:** giriş sayfasındaki bağlantıya basın ve hesabınızın e-posta adresini yazın. 30 dakika geçerli, tek kullanımlık bir bağlantı üretilir. Mağaza henüz e-posta göndermediği için bağlantı **sunucu günlüğüne** yazılır: başlatma penceresinde `Notification: PasswordResetRequested[... link=reset-password.html?token=...]` satırını bulun ve `http://localhost:8080/` ile birleştirip tarayıcıda açın. Açılan sayfada yeni parolanızı belirleyin; sonra giriş sayfasına dönülür. Kayıtlı olmayan bir adres yazsanız da aynı mesaj görünür.
 
 ### Sipariş vermek
 
@@ -210,6 +211,7 @@ Mağazanın neredeyse her parçasını 10 dakikada görmek için:
 | “Bu kayıt siz okuduktan sonra başkası tarafından değiştirildi” | Başka bir yönetici aynı kitabı değiştirdi; sayfayı yenileyip tekrar deneyin. |
 | Bir sayfada birden giriş sayfasına yönlendirildiniz | Oturum bitti ya da hesabınız kapatıldı. Yeniden giriş yapın. |
 | Hata mesajının sonunda “Başvuru kodu: …” | Sunucuda beklenmeyen bir hata oldu. Bu kodu bildirirseniz sunucu günlüğünde tam olarak bulunur. |
+| “Bu bağlantı geçersiz, süresi dolmuş ya da daha önce kullanılmış” | Parola sıfırlama bağlantısı 30 dakika geçerlidir ve bir kez kullanılabilir. **Parolamı unuttum** sayfasından yeni bir bağlantı isteyin. |
 | Sunucuyu kapatıp açınca siparişler kayboldu | Varsayılan veritabanı bellek içindedir; aşağıdaki PostgreSQL bölümüne bakın. |
 
 ### PostgreSQL ile kalıcı çalıştırma
