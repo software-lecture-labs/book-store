@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.bookstore.sales.api.GuestCart;
 import com.bookstore.sales.application.FakeCatalog;
 import com.bookstore.sales.application.SalesShop;
+import com.bookstore.sales.domain.SalesPeriod;
 import com.bookstore.shared.kernel.identity.CustomerId;
 import com.bookstore.shared.kernel.money.Money;
 import com.bookstore.shared.web.Caller;
@@ -38,7 +39,7 @@ class SalesResourcesTest {
             case "admin" -> Optional.of(new Caller(CustomerId.of(999), Caller.ADMIN));
             default -> Optional.empty();
         }, new CartResource(shop.cart, () -> visitorCart), new OrderResource(shop.checkout, shop.myOrders),
-                new OrderAdminResource(shop.orderAdmin));
+                new OrderAdminResource(shop.orderAdmin), new AdminSalesResource(shop.orderAdmin));
         anonymous = server.client();
         ayse = anonymous.as("ayse", "pw");
         mehmet = anonymous.as("mehmet", "pw");
@@ -149,13 +150,46 @@ class SalesResourcesTest {
 
         assertThat(anonymous.get("/api/v1/admin/orders").status()).isEqualTo(401);
         assertThat(ayse.get("/api/v1/admin/orders").status()).isEqualTo(403);
+        assertThat(anonymous.get("/api/v1/admin/sales").status()).isEqualTo(401);
+        assertThat(ayse.get("/api/v1/admin/sales").status()).isEqualTo(403);
         assertThat(ayse.put(statusPath, "{\"status\": \"SHIPPED\"}").status()).isEqualTo(403);
 
         assertThat(admin.put(statusPath, "{\"status\": \"SHIPPED\"}").json().get("status").asText())
                 .isEqualTo("SHIPPED");
         assertThat(admin.get("/api/v1/admin/orders?status=SHIPPED").json().get("totalElements").asInt()).isEqualTo(1);
+        JsonNode report = admin.get("/api/v1/admin/sales").json();
+        assertThat(report.get("orderCount").asLong()).isEqualTo(1);
+        assertThat(report.get("unitsSold").asLong()).isEqualTo(1);
+        assertThat(report.get("daily").size()).isEqualTo(30);
+        assertThat(report.get("bestSelling").get(0).get("title").asText()).isEqualTo("Dune");
         assertThat(admin.put(statusPath, "{\"status\": \"CREATED\"}").status()).isEqualTo(409);
         assertThat(admin.put(statusPath, "{\"status\": \"LOST\"}").status()).isEqualTo(422);
+    }
+
+    @Test
+    void theSalesReportCoversTheChosenStoreDaysAndRefusesUnboundedPeriods() {
+        ayse.post("/api/v1/cart/items", "{\"bookId\": " + dune.id().value() + ", \"quantity\": 2}");
+        ayse.post("/api/v1/orders", placeOrder(shop.defaultAddressId(ayseId)));
+
+        JsonNode report = admin.get("/api/v1/admin/sales?from=2026-11-10&to=2026-11-14").json();
+        assertThat(report.get("from").asText()).isEqualTo("2026-11-10");
+        assertThat(report.get("to").asText()).isEqualTo("2026-11-14");
+        assertThat(report.get("daily").size()).isEqualTo(5);
+        assertThat(report.get("unitsSold").asLong()).isEqualTo(2);
+        assertThat(admin.get("/api/v1/admin/sales?from=2026-11-15&to=2026-11-20").json().get("orderCount").asLong())
+                .isZero();
+        assertThat(ayse.get("/api/v1/admin/sales?from=2026-11-10&to=2026-11-14").status()).isEqualTo(403);
+
+        HttpTestClient.Reply malformed = admin.get("/api/v1/admin/sales?from=14.11.2026");
+        assertThat(malformed.status()).isEqualTo(400);
+        assertThat(malformed.code()).isEqualTo("request.bad-parameter");
+        HttpTestClient.Reply reversed = admin.get("/api/v1/admin/sales?from=2026-11-14&to=2026-11-13");
+        assertThat(reversed.status()).isEqualTo(422);
+        assertThat(reversed.code()).isEqualTo(SalesPeriod.REVERSED);
+        HttpTestClient.Reply tooLong = admin.get("/api/v1/admin/sales?from=2025-01-01&to=2026-11-14");
+        assertThat(tooLong.status()).isEqualTo(422);
+        assertThat(tooLong.code()).isEqualTo(SalesPeriod.TOO_LONG);
+        assertThat(admin.get("/api/v1/admin/sales?from=%2B10000-01-01").status()).isEqualTo(422);
     }
 
     private static String placeOrder(long addressId) {

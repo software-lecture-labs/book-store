@@ -136,6 +136,15 @@ Bir kitaba yorum yazabilmek için o kitabı satın almış ve siparişin **Tesli
 - Satıştaki kitap sayısı, stoğu 5'in altına düşen kitaplar ve kargolanmayı bekleyen *(Ödendi durumundaki)* siparişler.
 - Stoğu azalan bir kitaba tıklayınca düzenleme sayfası açılır.
 
+### Satış raporu
+
+- Sayfa açılınca son 30 günün raporu görünür. **Başlangıç** ve **Bitiş** tarihlerini seçip **Göster**'e basarak başka bir dönemi görebilirsiniz. Seçtiğiniz dönem adres çubuğunda kalır; sayfayı yenileyince ya da bağlantıyı paylaşınca aynı rapor açılır.
+- Günler İstanbul saatiyle hesaplanır: gece 00:30'da verilen sipariş o günün satışıdır.
+- Bir rapor en çok 366 günü kapsar. Bitiş tarihi başlangıçtan önceyse ya da dönem daha uzunsa rapor gösterilmez, bir uyarı çıkar.
+- Seçilen dönemin günlük geliri, sipariş sayısı ve satılan kitap adedi gösterilir; satış olmayan günler grafikte sıfır olarak yer alır.
+- Yalnızca **Ödendi**, **Kargoda** ve **Teslim edildi** durumundaki siparişler hesaba katılır. Oluşturulmuş ve iptal edilmiş siparişler dahil değildir.
+- Toplam gelir kargo ücretini içerir. En çok/en az satan listeleri dönem içinde satışı olan kitapları adetlerine göre sıralar; kitap gelirinde kargo paylaştırılmaz.
+
 ### Kitaplar
 
 - Satıştan kaldırılmış olanlar dahil bütün kitaplar. Satışta olmayanlar soluk görünür.

@@ -10,6 +10,7 @@ import com.bookstore.sales.application.CheckoutService;
 import com.bookstore.sales.domain.OrderRequestLog;
 import com.bookstore.sales.domain.OrderStatus;
 import com.bookstore.sales.domain.PaymentMethod;
+import com.bookstore.sales.domain.SalesPeriod;
 import com.bookstore.sales.domain.StockShortageException;
 import com.bookstore.shared.kernel.error.AccessDeniedException;
 import com.bookstore.shared.kernel.error.ConflictException;
@@ -105,7 +106,9 @@ class WebPagesTest {
                 "customer.admin-protected", "request.unreadable",
                 // Phase 9, lost updates (ADR-0022).
                 WebException.preconditionFailed().code(), ConflictException.CONCURRENT_MODIFICATION,
-                CheckoutService.KEY_REUSED, OrderRequestLog.DUPLICATE_KEY));
+                CheckoutService.KEY_REUSED, OrderRequestLog.DUPLICATE_KEY,
+                // The sales report's period (ADM-12).
+                SalesPeriod.REVERSED, SalesPeriod.TOO_LONG));
         codes.forEach(code -> assertThat(turkish).as(code).containsKey("problem." + code));
     }
 

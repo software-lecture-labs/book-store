@@ -125,6 +125,7 @@ Faz numaraları [ROADMAP.md](ROADMAP.md) içindeki aşamalardır; ADR'ler [docs/
 | `api` paketi ve façade arayüzleri | `CatalogFacade`, `AccountFacade`, `CartFacade`, `CheckoutFacade`, `OrderFacade`, `OrderAdminFacade`, `ReviewFacade` ve modüller arası `StockFacade`, `RatingFacade`, `CustomerDirectory`, `PurchaseHistory`; komutlar ve görünümler *(`BookSearchQuery`, `CustomerView`, `CartView`, `GuestCart`, `OrderDetails`, `ReviewView` …)* `api` paketinde. Kural: shared-kernel kimlikleri tipli, modüle özel kimlikler `long`, domain enum'ları kod olarak *(ADR-0003)*; `facades_live_in_api` | ✅ | 4.4 |
 | Constructor injection, `private final` işbirlikçiler | Tüm servisler | ✅ | 2 |
 | `Clock` enjeksiyonu, `SteppingClock` | `Clock.fixed` ve `Clock.offset` ile testler | ✅ | 1, 2 |
+| Saat dilimi: sunucu UTC, mağaza İstanbul | `sales.domain.StoreDays` ve `SalesPeriod`: satış raporunun günleri İstanbul günüdür; `SalesPeriodTest` UTC'de gece 22:30'u İstanbul'un ertesi günü sayar *(ADM-12, [ADR-0026](adr/ADR-0026.md))* | ✅ | ADM-12 |
 | Composition root | `app` modülünde `BookstoreModule`: bütün modülleri JDBC repository'leriyle elle bağlar, dışarıya yalnızca façade'ları verir; `BookstoreModule.Adapters` saat, ödeme, parola ve bildirim adaptörlerini alır. `BookstoreModuleTest` boş veritabanını migrate edip bir müşterinin bütün yolculuğunu façade'larla yürütür | ✅ | 4.4 |
 | Fake, stub, mock | Modül testlerinde sahte façade'lar *(`FakeCatalog`, `FakeCustomers`, `FakeRatings` …)* ve sahte portlar | ✅ | 2, 4.1 |
 
@@ -202,6 +203,7 @@ Ders, bazı konuları sorularda bırakıp Lab projesine erteliyor. Kitap mağaza
 | Sipariş numarasında boşluk ve geri alma *(12)* | Geri alınan numara yeniden verilir; testle belgelendi | ✅ | 3 |
 | Transactional Outbox *(11, 12, 14)* | `OrderEventOutbox` *(`JdbcOrderEventOutbox`, `order_outbox`, sales V3)*, `OrderEventRelay`, `OutboxRelayTimer` *(Jakarta Concurrency)* | ✅ | 9.5 |
 | `ETag` / `If-Match` *(13)* | `EntityTags` *(shared-web)*, `AdminBookResource`; `CatalogAdminFacade` beklenen sürümü alır; yönetim sayfaları `If-Match` gönderir | ✅ | 9.3 |
+| Toplamlar ile sıralamaların aynı anı göstermesi *(12)* | `JdbcOrderRepository.salesReport`: saatlik toplamlar ve iki sıralama `UNION ALL` ile tek ifadede, aynı anlık görüntüden *([ADR-0026](adr/ADR-0026.md))* | ✅ | ADM-12 |
 | `Idempotency-Key` *(13)* | `OrderRequest`, `OrderRequestLog` *(`JdbcOrderRequestLog`, `order_requests` tablosu, sales V2)*; `CheckoutService` anahtarı ödemeden önce kaydeder; ödeme sayfası her açılışta anahtar üretir | ✅ | 9.4 |
 | Hata yanıtına korelasyon kimliği *(13)* | `CorrelationIds`, `CorrelationIdFilter` *(shared-web)*: `X-Correlation-Id` başlığı, problemlerde `correlationId`, beklenmeyen hatanın günlüğünde aynı kimlik | ✅ | 9.2 |
 | MicroProfile Health readiness *(14)* | `BookstoreReadiness` *(`/health/ready`: migration'lar ve veritabanı)* | ✅ | 9.2 |

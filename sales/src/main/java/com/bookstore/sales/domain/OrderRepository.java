@@ -55,6 +55,16 @@ public interface OrderRepository {
     Page<Order> findByStatus(OrderStatus status, PageRequest page);
 
     /**
+     * Sums up the paid, shipped and delivered orders placed in a period (ADM-12), in one read so
+     * that the totals and the rankings agree with each other.
+     *
+     * @param period the store days to cover
+     * @return hourly totals and the {@value SalesReportData#RANKING_SIZE} highest- and lowest-volume
+     *         books with sales
+     */
+    SalesReportData salesReport(SalesPeriod period);
+
+    /**
      * Tells whether a customer has received a book, which is required before reviewing it.
      *
      * @param customerId the customer's id
