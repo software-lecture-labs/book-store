@@ -37,6 +37,7 @@ ADR-0003 ile ADR-0010 arası, ders notlarındaki aynı numaralı ADR'lerin konul
 | [0021](ADR-0021.md) | Yönetim API'si ve Kapak Görselleri | — | Kabul edildi |
 | [0022](ADR-0022.md) | Sağlamlaştırma: CI, İzlenebilirlik, Tekrar ve Eşzamanlılık | — | Kabul edildi |
 | [0023](ADR-0023.md) | JPA ile İkinci Persistence Uygulaması | — | Kabul edildi |
+| [0026](ADR-0026.md) | Mağaza Günü ve Satış Raporu Sorgusu | — | Önerildi |
 
 ## Eski karar numaraları
 

@@ -92,6 +92,7 @@ Book Store, kitap satışı yapan bir web uygulamasıdır. İki hedefi vardır:
 | ADM-6 | Kullanıcıları listeleme, pasife/aktife alma. | S |
 | ADM-7 | Yorumları listeleme ve uygunsuz yorumu kaldırma. | S |
 | ADM-8 | Özet ekranı: toplam kitap, stoğu azalan kitaplar, bekleyen siparişler. | C |
+| ADM-12 | Satış raporu: yönetici bir tarih aralığı seçer (varsayılan son 30 gün) ve günlük geliri, sipariş sayısını, satılan adedi, en çok ve en az satan 5 kitabı görür. Günler **mağazanın saat dilimine** (İstanbul) göredir; sunucunun saati UTC olsa da değişmez. Yalnızca ödenmiş, kargolanmış ve teslim edilmiş siparişler sayılır; iptal edilen ve ödenmemiş siparişler sayılmaz. Gelire kargo dahildir, kitap gelirine dahil değildir. Aralık en çok 366 gündür; bitiş başlangıçtan önce olamaz (422 `sales-report.period-too-long`, `sales-report.period-reversed`). Yalnızca yönetici görür (`GET /api/v1/admin/sales?from=&to=`; müşteri 403). Toplamlar ve sıralamalar tek okumadan gelir ([ADR-0026](adr/ADR-0026.md)). | C |
 
 ### 3.7 Yorum ve puanlama (REV)
 
@@ -134,7 +135,7 @@ Bilinçli olarak yapılmayacaklar:
 
 - Gerçek ödeme, gerçek e-posta/SMS gönderimi, kargo entegrasyonu
 - Kupon, kampanya, istek listesi, öneri motoru
-- Satış raporları ve CSV/JSON toplu içe-dışa aktarım
+- Satış raporları ve CSV/JSON toplu içe-dışa aktarım *(2026-12-01 notu: yöneticiye ekranda okunan bir satış raporu eklendi, ADM-12 ve [ADR-0026](adr/ADR-0026.md); CSV/JSON toplu içe-dışa aktarım hâlâ kapsam dışı)*
 - Ayrı çalışan TCP soket bildirim sunucusu
 - Tek sayfa uygulaması (React vb.), mobil uygulama, masaüstü arayüz (Swing/JavaFX)
 - Mikroservis mimarisi, mesaj kuyruğu, dağıtık önbellek
