@@ -69,7 +69,7 @@ Book Store, kitap satışı yapan bir web uygulamasıdır. İki hedefi vardır:
 | ORD-10 | Her siparişin insan tarafından okunabilir benzersiz bir numarası vardır (ör. `BS-2026-000042`). | S |
 | ORD-11 | Kargo ücreti kurala göre hesaplanır: sepet tutarı 500 TL ve üzeriyse ücretsiz, altındaysa sabit 49,90 TL. Kural kod değiştirmeden başka bir kuralla değiştirilebilir olmalıdır. | S |
 | ORD-12 | Yönetici ödenmiş bir siparişi kargoya verirken kargo firmasını ve takip numarasını girer (takip numarası yalnızca harf, rakam ve tire içerir). Sipariş **yalnızca** kargo firması ve takip numarasıyla kargoya verilir: kural domain'dedir (`Order.ship`), durum ucuna `SHIPPED` göndermek de 422 `order.shipment-required` ile reddedilir. Müşteri bu bilgileri sipariş detayında ve kargo bildiriminde görür. | C |
-| ORD-13 | Müşteri siparişi verirken bir indirim kuponu kodu girebilir. Kupon yüzde indirim yapar (%1–%90), son günü vardır ve yönetici kapatabilir; geçersiz, süresi dolmuş ya da kapalı kupon reddedilir (`coupon.invalid`). İndirim ara toplamdan düşülür; kargo ücreti indirimden önceki ara toplama göre hesaplanır. Siparişte kupon kodu ve indirim tutarı saklanır. | C |
+| ORD-13 | Müşteri siparişi verirken bir indirim kuponu kodu girebilir. Kupon yüzde indirim yapar (%1–%90), kodu 6–20 harf, rakam ya da tireden oluşur, son günü vardır ve yönetici kapatabilir. Son gün **mağazanın saat dilimine** (İstanbul) göre gece yarısında biter; sunucunun saati UTC olsa da değişmez. Geçersiz, süresi dolmuş ya da kapalı kupon reddedilir (`coupon.invalid`). Kod tahminini önlemek için bir müşteri 15 dakikada en çok 10 kod deneyebilir; fazlası 429 `coupon.too-many-attempts` ile reddedilir. İndirim, kargo ve toplam **yalnızca sunucuda** hesaplanır (`POST /orders/quote`); kargo ücreti indirimden önceki ara toplama göre hesaplanır. Siparişte kupon kodu ve indirim tutarı saklanır. | C |
 
 ### 3.5 Üyelik ve yetkilendirme (ACC)
 
@@ -99,7 +99,7 @@ Book Store, kitap satışı yapan bir web uygulamasıdır. İki hedefi vardır:
 | ADM-7 | Yorumları listeleme ve uygunsuz yorumu kaldırma. | S |
 | ADM-8 | Özet ekranı: toplam kitap, stoğu azalan kitaplar, bekleyen siparişler. | C |
 | ADM-9 | Stok uyarısı: yönetici "stoğu azalan" eşiğini özet ekranında değiştirir (varsayılan 5, tarayıcıda hatırlanır). Kitaplar listesinde satıştaki kitaplardan stoğu eşiğin altında olanlar **Az kaldı**, stoğu biten **Tükendi** etiketiyle görünür; liste yalnızca stoğu azalanları gösterecek biçimde süzülebilir (`GET /api/v1/admin/books?stockBelow=`). | C |
-| ADM-10 | İndirim kuponlarını listeleme, ekleme (kod, yüzde, son gün; kod benzersizdir) ve açıp kapatma (ORD-13). | C |
+| ADM-10 | İndirim kuponlarını listeleme, ekleme (kod, yüzde, son gün; kod benzersizdir ve aynı anda iki ekleme yapılsa bile veritabanı yalnızca birini kabul eder) ve açıp kapatma (ORD-13). | C |
 
 ### 3.7 Yorum ve puanlama (REV)
 

@@ -2,6 +2,7 @@ package com.bookstore.sales.persistence;
 
 import com.bookstore.sales.domain.Coupon;
 import com.bookstore.sales.domain.CouponRepository;
+import com.bookstore.shared.kernel.error.NotFoundException;
 
 import java.util.Comparator;
 import java.util.List;
@@ -15,19 +16,24 @@ public class InMemoryCouponRepository implements CouponRepository {
     private final Map<String, Coupon> coupons = new ConcurrentHashMap<>();
 
     @Override
-    public Coupon save(Coupon coupon) {
-        coupons.put(coupon.code(), copyOf(coupon));
+    public Coupon add(Coupon coupon) {
+        if (coupons.putIfAbsent(coupon.code(), copyOf(coupon)) != null) {
+            throw Coupon.codeTaken(coupon.code());
+        }
+        return coupon;
+    }
+
+    @Override
+    public Coupon update(Coupon coupon) {
+        if (coupons.replace(coupon.code(), copyOf(coupon)) == null) {
+            throw new NotFoundException("Coupon", coupon.code());
+        }
         return coupon;
     }
 
     @Override
     public Optional<Coupon> findByCode(String code) {
         return Optional.ofNullable(coupons.get(code)).map(InMemoryCouponRepository::copyOf);
-    }
-
-    @Override
-    public boolean exists(String code) {
-        return coupons.containsKey(code);
     }
 
     @Override

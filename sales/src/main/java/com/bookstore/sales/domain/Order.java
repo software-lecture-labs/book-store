@@ -137,15 +137,13 @@ public class Order extends Entity<OrderId> {
             lines.add(OrderLine.of(product, item.quantity()));
         }
 
-        Money subtotal = Money.sum(lines.stream().map(OrderLine::lineTotal));
-        Money shippingCost = Guard.requireNonNull(shippingPolicy, "shippingPolicy").costFor(subtotal);
-        Instant now = Instant.now(clock);
         if (coupon != null) {
             coupon.requireUsable(clock);
         }
-        Order order = new Order(number, customerId, lines, shippingAddress, paymentMethod, shippingCost,
-                OrderStatus.CREATED, now, now, coupon == null ? null : coupon.code(),
-                coupon == null ? Money.ZERO : coupon.discountOn(subtotal));
+        OrderTotals totals = OrderTotals.of(Money.sum(lines.stream().map(OrderLine::lineTotal)), shippingPolicy, coupon);
+        Instant now = Instant.now(clock);
+        Order order = new Order(number, customerId, lines, shippingAddress, paymentMethod, totals.shippingCost(),
+                OrderStatus.CREATED, now, now, coupon == null ? null : coupon.code(), totals.discount());
         order.raise(new OrderPlaced(number, customerId, order.total(), now));
         return order;
     }
@@ -229,7 +227,12 @@ public class Order extends Entity<OrderId> {
 
     /** @return the amount to pay: subtotal minus the discount, plus shipping */
     public Money total() {
-        return subtotal.minus(discount).plus(shippingCost);
+        return totals().total();
+    }
+
+    /** @return the order's amounts */
+    public OrderTotals totals() {
+        return new OrderTotals(subtotal, discount, shippingCost);
     }
 
     /** @return the current status */

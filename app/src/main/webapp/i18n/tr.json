@@ -328,6 +328,7 @@
   "admin.couponsTitle": "Kuponlar · Yönetim",
   "admin.newCoupon": "Yeni kupon",
   "admin.couponCode": "Kod",
+  "admin.couponCodeHint": "Kod 6–20 harf, rakam ya da tireden oluşur; kısa kodlar tahmin edilebileceği için kabul edilmez. Son gün İstanbul saatiyle gece yarısında biter.",
   "admin.couponPercent": "İndirim (%)",
   "admin.couponLastDay": "Son gün",
   "admin.couponState": "Durum",
@@ -382,5 +383,6 @@
   "problem.favorite.limit-reached": "Favorilerinizde en çok 100 kitap tutabilirsiniz; yenisini eklemek için birini çıkarın.",
   "problem.request.unreadable": "Dosya okunamadı.",
   "problem.coupon.invalid": "Bu kupon kodu geçerli değil ya da süresi dolmuş.",
-  "problem.coupon.code-taken": "Bu kodla bir kupon zaten var."
+  "problem.coupon.code-taken": "Bu kodla bir kupon zaten var.",
+  "problem.coupon.too-many-attempts": "Çok fazla kupon kodu denediniz. Lütfen 15 dakika sonra tekrar deneyin."
 }

@@ -42,6 +42,17 @@ public class DataAccessException extends RuntimeException {
     }
 
     /**
+     * Tells whether the error is a duplicate value in a primary key or unique constraint. Use it
+     * where a table has only one such key: when two inserts collide at the same moment, H2 names its
+     * internal index ({@code PRIMARY_KEY_39}) instead of the constraint, so {@link #violates} misses it.
+     *
+     * @return {@code true} for SQL state 23505
+     */
+    public boolean isUniqueViolation() {
+        return "23505".equals(sqlState());
+    }
+
+    /**
      * Tells whether a constraint violation concerns a constraint with the given name. Both PostgreSQL and
      * H2 name the violated constraint or index in their error message.
      *

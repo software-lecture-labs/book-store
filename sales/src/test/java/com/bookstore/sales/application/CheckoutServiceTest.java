@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.bookstore.sales.api.CartChangedException;
 import com.bookstore.sales.api.CartNotice;
 import com.bookstore.sales.api.CartRef;
+import com.bookstore.sales.api.CheckoutQuote;
 import com.bookstore.sales.api.OrderDetails;
 import com.bookstore.sales.api.PaymentDeclinedException;
 import com.bookstore.sales.api.PlaceOrderCommand;
@@ -18,10 +19,12 @@ import com.bookstore.sales.domain.OrderStatus;
 import com.bookstore.sales.domain.OrderStatusChanged;
 import com.bookstore.shared.kernel.error.NotFoundException;
 import com.bookstore.shared.kernel.error.RuleViolationException;
+import com.bookstore.shared.kernel.error.TooManyAttemptsException;
 import com.bookstore.shared.kernel.identity.CustomerId;
 import com.bookstore.shared.kernel.money.Money;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -186,7 +189,7 @@ class CheckoutServiceTest {
             }
         };
         CheckoutService repeat = new CheckoutService(shop.customers, shop.carts, shop.catalog, shop.orders,
-                shop.orderNumbers, lateLog, shop.payments, shop.shipping, shop.couponRepository, shop.transactions,
+                shop.orderNumbers, lateLog, shop.payments, shop.shipping, shop.couponRepository, shop.redemption, shop.transactions,
                 shop.outbox, shop.relay,
                 SalesShop.CLOCK);
 
@@ -239,8 +242,53 @@ class CheckoutServiceTest {
     }
 
     @Test
+    void theQuoteHasTheSameAmountsAsTheOrder() {
+        shop.coupons.create("kitap10", 10, LocalDate.of(2026, 12, 31));
+        shop.cart.add(cart, dune.id(), 2);
+        shop.cart.add(cart, madonna.id(), 1);
+
+        CheckoutQuote quote = shop.checkout.quote(customerId, " Kitap10 ");
+        OrderDetails order = shop.checkout.placeOrder(new PlaceOrderCommand(customerId, shop.defaultAddressId(customerId),
+                "CREDIT_CARD", null, "KITAP10"));
+
+        assertThat(quote).isEqualTo(new CheckoutQuote("KITAP10", 10, Money.of("245.50"), Money.of("24.55"),
+                Money.of("49.90"), Money.of("270.85")));
+        assertThat(List.of(order.subtotal(), order.discount(), order.shippingCost(), order.total()))
+                .containsExactly(quote.subtotal(), quote.discount(), quote.shippingCost(), quote.total());
+    }
+
+    @Test
+    void withoutACouponTheQuoteIsTheCartsTotal() {
+        shop.cart.add(cart, dune.id(), 1);
+
+        CheckoutQuote quote = shop.checkout.quote(customerId, " ");
+
+        assertThat(quote.couponCode()).isNull();
+        assertThat(quote.discount()).isEqualTo(Money.ZERO);
+        assertThat(quote.total()).isEqualTo(shop.cart.view(cart).total());
+        assertThatThrownBy(() -> shop.checkout.quote(CustomerId.of(999), null))
+                .isInstanceOfSatisfying(RuleViolationException.class, e -> assertThat(e.code()).isEqualTo(Order.EMPTY_CART));
+    }
+
+    @Test
+    void aWrongCodeAtCheckoutCountsTowardsTheGuessingLimit() {
+        shop.cart.add(cart, dune.id(), 1);
+        long address = shop.defaultAddressId(customerId);
+        for (int i = 0; i < CouponRedemption.MAX_ATTEMPTS; i++) {
+            String guess = "TAHMIN" + i;
+            assertThatThrownBy(() -> shop.checkout.placeOrder(
+                    new PlaceOrderCommand(customerId, address, "CREDIT_CARD", null, guess)))
+                    .isInstanceOf(RuleViolationException.class);
+        }
+
+        assertThatThrownBy(() -> shop.checkout.quote(customerId, "TAHMIN99"))
+                .isInstanceOf(TooManyAttemptsException.class);
+        assertThat(shop.orders.count()).isZero();
+    }
+
+    @Test
     void anUnknownExpiredOrSwitchedOffCouponPlacesNoOrder() {
-        shop.coupons.create("ESKI", 10, LocalDate.of(2026, 11, 14));
+        shop.coupons.create("SON-GUN", 10, LocalDate.of(2026, 11, 14));
         shop.coupons.create("KAPALI", 10, LocalDate.of(2026, 12, 31));
         shop.coupons.setActive("KAPALI", false);
         shop.cart.add(cart, dune.id(), 1);
@@ -256,7 +304,7 @@ class CheckoutServiceTest {
         assertThat(shop.cart.view(cart).isEmpty()).isFalse();
 
         OrderDetails lastDay = shop.checkout.placeOrder(new PlaceOrderCommand(customerId, address, "CREDIT_CARD",
-                null, "ESKI"));
+                null, "SON-GUN"));
         assertThat(lastDay.discount()).isEqualTo(Money.of("10.00"));
     }
 

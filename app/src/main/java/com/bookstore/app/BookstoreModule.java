@@ -36,6 +36,7 @@ import com.bookstore.sales.api.OrderAdminFacade;
 import com.bookstore.sales.api.OrderFacade;
 import com.bookstore.sales.application.CartService;
 import com.bookstore.sales.application.CheckoutService;
+import com.bookstore.sales.application.CouponRedemption;
 import com.bookstore.sales.application.CouponService;
 import com.bookstore.sales.application.OrderAdminService;
 import com.bookstore.sales.application.OrderEventRelay;
@@ -48,6 +49,7 @@ import com.bookstore.sales.domain.ShippingPolicy;
 import com.bookstore.sales.persistence.JdbcCartRepository;
 import com.bookstore.sales.persistence.JdbcOrderEventOutbox;
 import com.bookstore.sales.persistence.JdbcOrderNumberSequence;
+import com.bookstore.sales.persistence.JdbcCouponAttempts;
 import com.bookstore.sales.persistence.JdbcCouponRepository;
 import com.bookstore.sales.persistence.JdbcOrderRepository;
 import com.bookstore.sales.persistence.JdbcOrderRequestLog;
@@ -141,9 +143,11 @@ public final class BookstoreModule {
         this.relay = new OrderEventRelay(outbox, events, transactions, adapters.clock());
         this.cart = new CartService(stock, cartRepository, shipping, transactions);
         JdbcCouponRepository couponRepository = new JdbcCouponRepository(jdbc);
+        CouponRedemption redemption = new CouponRedemption(couponRepository, new JdbcCouponAttempts(jdbc),
+                transactions, adapters.clock());
         this.checkout = new CheckoutService(directory, cartRepository, stock, orderRepository,
                 new JdbcOrderNumberSequence(jdbc, transactions), new JdbcOrderRequestLog(jdbc), adapters.paymentGateway(),
-                shipping, couponRepository, transactions, outbox, relay, adapters.clock());
+                shipping, couponRepository, redemption, transactions, outbox, relay, adapters.clock());
         this.coupons = new CouponService(couponRepository, transactions, adapters.clock());
         this.orders = new OrderService(orderRepository);
         this.orderAdmin = new OrderAdminService(orderRepository, stock, transactions, outbox, relay, adapters.clock());

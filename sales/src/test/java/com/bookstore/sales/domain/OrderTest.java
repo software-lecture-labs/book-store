@@ -78,7 +78,7 @@ class OrderTest {
     @Test
     void anExpiredCouponCannotBeUsed() {
         cart.add(dune, 1);
-        Coupon expired = Coupon.create("ESKI", 10, LocalDate.of(2026, 11, 13));
+        Coupon expired = Coupon.create("DUNKU-KUPON", 10, LocalDate.of(2026, 11, 13));
 
         assertThatThrownBy(() -> Order.place(NUMBER, CUSTOMER_ID, cart, products, home(), PaymentMethod.CREDIT_CARD,
                 ShippingPolicy.standard(), expired, CLOCK)).isInstanceOf(RuleViolationException.class);

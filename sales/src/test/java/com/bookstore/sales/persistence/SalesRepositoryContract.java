@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.bookstore.customer.domain.Customer;
-import com.bookstore.sales.domain.Coupon;
 import com.bookstore.sales.domain.Cart;
 import com.bookstore.sales.domain.CartItem;
+import com.bookstore.sales.domain.Coupon;
 import com.bookstore.sales.domain.Order;
 import com.bookstore.sales.domain.OrderEventOutbox;
 import com.bookstore.sales.domain.OrderLine;
@@ -23,6 +23,7 @@ import com.bookstore.sales.domain.Shipment;
 import com.bookstore.sales.domain.ShippingPolicy;
 import com.bookstore.shared.jdbc.JdbcExecutor;
 import com.bookstore.shared.kernel.error.ConflictException;
+import com.bookstore.shared.kernel.error.NotFoundException;
 import com.bookstore.shared.kernel.identity.BookId;
 import com.bookstore.shared.kernel.identity.CustomerId;
 import com.bookstore.shared.kernel.money.Money;
@@ -41,9 +42,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -221,25 +224,90 @@ abstract class SalesRepositoryContract {
 
         @Test
         void couponsAreStoredChangedAndListedLatestFirst() {
-            db.coupons.save(Coupon.create("kitap10", 10, LocalDate.of(2026, 12, 31)));
-            db.coupons.save(Coupon.create("YAZ-25", 25, LocalDate.of(2027, 6, 30)));
+            db.coupons.add(Coupon.create("kitap10", 10, LocalDate.of(2026, 12, 31)));
+            db.coupons.add(Coupon.create("YAZ-25", 25, LocalDate.of(2027, 6, 30)));
 
             Coupon loaded = db.coupons.findByCode("KITAP10").orElseThrow();
             assertThat(loaded.percent()).isEqualTo(10);
             assertThat(loaded.lastDay()).isEqualTo(LocalDate.of(2026, 12, 31));
             assertThat(loaded.isActive()).isTrue();
-            assertThat(db.coupons.exists("KITAP10")).isTrue();
-            assertThat(db.coupons.exists("NONE")).isFalse();
+            assertThat(db.coupons.findByCode("NONE-1")).isEmpty();
 
             loaded.deactivate();
-            db.coupons.save(loaded);
+            db.coupons.update(loaded);
             assertThat(db.coupons.findByCode("KITAP10").orElseThrow().isActive()).isFalse();
             assertThat(db.coupons.findAll()).extracting(Coupon::code).containsExactly("YAZ-25", "KITAP10");
         }
 
         @Test
+        void aCodeIsStoredOnceAndTheFirstCouponIsKept() {
+            db.coupons.add(Coupon.create("KITAP10", 10, LocalDate.of(2026, 12, 31)));
+
+            assertThatThrownBy(() -> db.coupons.add(Coupon.create("KITAP10", 50, LocalDate.of(2027, 1, 31))))
+                    .isInstanceOfSatisfying(ConflictException.class,
+                            e -> assertThat(e.code()).isEqualTo(Coupon.CODE_TAKEN));
+            assertThat(db.coupons.findByCode("KITAP10").orElseThrow().percent()).isEqualTo(10);
+            assertThatThrownBy(() -> db.coupons.update(Coupon.create("YOKKOD", 10, LocalDate.of(2026, 12, 31))))
+                    .isInstanceOf(NotFoundException.class);
+        }
+
+        @Test
+        void administratorsAddingTheSameCodeAtOnceCannotBothSucceed() throws Exception {
+            // Several rounds, so that the inserts really collide at least once; a collision must be
+            // reported as coupon.code-taken, never as another error.
+            ExecutorService pool = Executors.newFixedThreadPool(4);
+            try {
+                for (int round = 0; round < 20; round++) {
+                    String code = "AYNI-KOD-" + round;
+                    CountDownLatch start = new CountDownLatch(1);
+                    List<Future<Integer>> tries = List.of(10, 20, 30, 40).stream()
+                            .map(percent -> pool.submit(() -> {
+                                start.await();
+                                try {
+                                    db.coupons.add(Coupon.create(code, percent, LocalDate.of(2026, 12, 31)));
+                                    return percent;
+                                } catch (ConflictException taken) {
+                                    assertThat(taken.code()).isEqualTo(Coupon.CODE_TAKEN);
+                                    return 0;
+                                }
+                            }))
+                            .toList();
+                    start.countDown();
+                    List<Integer> winners = new ArrayList<>();
+                    for (Future<Integer> attempt : tries) {
+                        int percent = attempt.get(10, TimeUnit.SECONDS);
+                        if (percent != 0) {
+                            winners.add(percent);
+                        }
+                    }
+
+                    assertThat(winners).as(code).hasSize(1);
+                    assertThat(db.coupons.findByCode(code).orElseThrow().percent()).isEqualTo(winners.getFirst());
+                }
+            } finally {
+                pool.shutdownNow();
+            }
+        }
+
+        @Test
+        void couponTriesAreCountedPerCustomerAndForgotten() {
+            Customer mehmet = db.customers.customer("mehmet@example.com");
+            Instant now = TestClock.CLOCK.instant();
+            db.couponAttempts.record(ayse.id(), now.minusSeconds(3600));
+            db.couponAttempts.record(ayse.id(), now.minusSeconds(60));
+            db.couponAttempts.record(ayse.id(), now);
+            db.couponAttempts.record(mehmet.id(), now);
+
+            assertThat(db.couponAttempts.countSince(ayse.id(), now.minusSeconds(900))).isEqualTo(2);
+            assertThat(db.couponAttempts.countSince(mehmet.id(), now.minusSeconds(900))).isEqualTo(1);
+
+            db.couponAttempts.forgetBefore(now.minusSeconds(60));
+            assertThat(db.couponAttempts.countSince(ayse.id(), now.minusSeconds(7200))).isEqualTo(2);
+        }
+
+        @Test
         void anOrderKeepsItsCouponAndDiscount() {
-            Coupon coupon = db.coupons.save(Coupon.create("KITAP10", 10, LocalDate.of(2026, 12, 31)));
+            Coupon coupon = db.coupons.add(Coupon.create("KITAP10", 10, LocalDate.of(2026, 12, 31)));
             Cart cart = Cart.forCustomer(ayse.id());
             cart.add(dune, 2);
             Order order = db.orders.save(Order.place(db.orderNumbers.next(Year.of(2026)), ayse.id(), cart,

@@ -46,9 +46,17 @@ public final class SalesRequests {
     }
 
     /**
+     * {@code POST /api/v1/orders/quote}: the amounts for the cart with a coupon (ORD-13).
+     *
+     * @param couponCode the code as typed, or {@code null} for none
+     */
+    public record QuoteRequest(@Size(max = 20) String couponCode) {
+    }
+
+    /**
      * {@code POST /api/v1/admin/coupons} (ORD-13).
      *
-     * @param code    3 to 20 letters, digits or hyphens
+     * @param code    6 to 20 letters, digits or hyphens
      * @param percent the discount, from 1 to 90
      * @param lastDay the last day it can be used, as {@code YYYY-MM-DD}
      */

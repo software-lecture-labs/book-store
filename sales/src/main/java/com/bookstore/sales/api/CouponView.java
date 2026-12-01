@@ -7,7 +7,7 @@ import java.time.LocalDate;
  *
  * @param code    the code, in capitals, for example {@code KITAP10}
  * @param percent the discount on the price of the books, in percent
- * @param lastDay the last day it can be used
+ * @param lastDay the last day it can be used, a day in the store's time zone (Istanbul)
  * @param active  {@code false} if the administrator switched it off
  * @param usable  {@code true} if a customer can use it today
  */

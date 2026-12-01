@@ -7,14 +7,24 @@ import java.util.Optional;
 public interface CouponRepository {
 
     /**
-     * Stores a new coupon or the changes to a stored one.
+     * Stores a new coupon. The storage itself refuses a code that is already used, so two
+     * administrators creating the same code at the same moment cannot both succeed, and neither
+     * overwrites the other.
+     *
+     * @param coupon the new coupon
+     * @return the coupon
+     * @throws com.bookstore.shared.kernel.error.ConflictException {@code coupon.code-taken} if the code is already used
+     */
+    Coupon add(Coupon coupon);
+
+    /**
+     * Stores the changes to a stored coupon.
      *
      * @param coupon the coupon
      * @return the coupon
-     * @throws com.bookstore.shared.kernel.error.ConflictException {@code coupon.code-taken} if a new
-     *         coupon's code is already used
+     * @throws com.bookstore.shared.kernel.error.NotFoundException if no coupon has its code
      */
-    Coupon save(Coupon coupon);
+    Coupon update(Coupon coupon);
 
     /**
      * Finds a coupon by its code.
@@ -23,14 +33,6 @@ public interface CouponRepository {
      * @return the coupon, if there is one
      */
     Optional<Coupon> findByCode(String code);
-
-    /**
-     * Tells whether a code is used.
-     *
-     * @param code the code, in capitals
-     * @return {@code true} if a coupon has it
-     */
-    boolean exists(String code);
 
     /**
      * Lists every coupon, the latest last day first.

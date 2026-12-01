@@ -7,10 +7,12 @@ import com.bookstore.sales.api.CouponView;
 import com.bookstore.sales.domain.Coupon;
 import com.bookstore.shared.kernel.error.ConflictException;
 import com.bookstore.shared.kernel.error.NotFoundException;
-import com.bookstore.shared.kernel.error.RuleViolationException;
 import com.bookstore.shared.kernel.error.ValidationException;
 
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 
 import org.junit.jupiter.api.Test;
 
@@ -38,23 +40,24 @@ class CouponServiceTest {
 
         assertThatThrownBy(() -> shop.coupons.create("Kitap10", 20, LocalDate.of(2026, 12, 31)))
                 .isInstanceOfSatisfying(ConflictException.class,
-                        e -> assertThat(e.code()).isEqualTo(CouponService.CODE_TAKEN));
-        assertThatThrownBy(() -> shop.coupons.create("DUN", 10, LocalDate.of(2026, 11, 13)))
+                        e -> assertThat(e.code()).isEqualTo(Coupon.CODE_TAKEN));
+        assertThat(shop.coupons.coupons()).singleElement().extracting(CouponView::percent).isEqualTo(10);
+        assertThatThrownBy(() -> shop.coupons.create("DUNKU-KOD", 10, LocalDate.of(2026, 11, 13)))
                 .isInstanceOf(ValidationException.class);
         assertThatThrownBy(() -> shop.coupons.create("TARIHSIZ", 10, null)).isInstanceOf(ValidationException.class);
-        assertThatThrownBy(() -> shop.coupons.setActive("YOK", false)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> shop.coupons.create("KISA", 10, LocalDate.of(2026, 12, 31)))
+                .isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> shop.coupons.setActive("YOKKOD", false)).isInstanceOf(NotFoundException.class);
     }
 
     @Test
-    void aCustomerChecksACodeBeforeOrdering() {
-        shop.coupons.create("KITAP10", 10, LocalDate.of(2026, 12, 31));
+    void todayIsTheDayInIstanbul() {
+        // 22:00 UTC on 1 December is already 2 December in Istanbul.
+        CouponService lateEvening = new CouponService(shop.couponRepository, shop.transactions,
+                Clock.fixed(Instant.parse("2026-12-01T22:00:00Z"), ZoneOffset.UTC));
 
-        assertThat(shop.coupons.check(" kitap10").percent()).isEqualTo(10);
-        shop.coupons.setActive("KITAP10", false);
-        for (String code : new String[] {"KITAP10", "YOK", "a b", null}) {
-            assertThatThrownBy(() -> shop.coupons.check(code))
-                    .isInstanceOfSatisfying(RuleViolationException.class,
-                            e -> assertThat(e.code()).isEqualTo(Coupon.INVALID));
-        }
+        assertThatThrownBy(() -> lateEvening.create("ARALIK-1", 10, LocalDate.of(2026, 12, 1)))
+                .isInstanceOf(ValidationException.class);
+        assertThat(lateEvening.create("ARALIK-2", 10, LocalDate.of(2026, 12, 2)).usable()).isTrue();
     }
 }

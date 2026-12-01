@@ -328,6 +328,7 @@
   "admin.couponsTitle": "Coupons · Admin",
   "admin.newCoupon": "New coupon",
   "admin.couponCode": "Code",
+  "admin.couponCodeHint": "A code has 6 to 20 letters, digits or hyphens; shorter codes are too easy to guess. The last day ends at midnight Istanbul time.",
   "admin.couponPercent": "Discount (%)",
   "admin.couponLastDay": "Last day",
   "admin.couponState": "State",
@@ -382,5 +383,6 @@
   "problem.favorite.limit-reached": "You can keep at most 100 favorite books; remove one to add another.",
   "problem.request.unreadable": "The file could not be read.",
   "problem.coupon.invalid": "This coupon code is not valid or has expired.",
-  "problem.coupon.code-taken": "A coupon with this code already exists."
+  "problem.coupon.code-taken": "A coupon with this code already exists.",
+  "problem.coupon.too-many-attempts": "You tried too many coupon codes. Please try again in 15 minutes."
 }

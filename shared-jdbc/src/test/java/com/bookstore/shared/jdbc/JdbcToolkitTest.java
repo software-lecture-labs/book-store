@@ -72,6 +72,7 @@ class JdbcToolkitTest {
         assertThatThrownBy(() -> insertSequence(2026, 2))
                 .isInstanceOfSatisfying(DataAccessException.class, e -> {
                     assertThat(e.isConstraintViolation()).isTrue();
+                    assertThat(e.isUniqueViolation()).isTrue();
                     assertThat(e.sqlState()).startsWith("23");
                 });
     }

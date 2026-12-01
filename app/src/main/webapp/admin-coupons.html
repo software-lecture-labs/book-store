@@ -18,13 +18,14 @@
     <h2 data-i18n="admin.newCoupon"></h2>
     <form id="new-coupon" class="search" novalidate>
       <div class="field"><label for="code" data-i18n="admin.couponCode"></label>
-        <input id="code" name="code" required maxlength="20" autocomplete="off" spellcheck="false"></div>
+        <input id="code" name="code" required minlength="6" maxlength="20" autocomplete="off" spellcheck="false"></div>
       <div class="field"><label for="percent" data-i18n="admin.couponPercent"></label>
         <input id="percent" name="percent" type="number" required min="1" max="90" step="1"></div>
       <div class="field"><label for="lastDay" data-i18n="admin.couponLastDay"></label>
         <input id="lastDay" name="lastDay" type="date" required></div>
       <div class="field"><button type="submit" data-i18n="admin.createCoupon"></button></div>
     </form>
+    <p class="hint" data-i18n="admin.couponCodeHint"></p>
   </section>
   <div class="panel table-wrap">
     <table>

@@ -42,6 +42,7 @@ import com.bookstore.sales.api.OrderDetails;
 import com.bookstore.sales.api.PlaceOrderCommand;
 import com.bookstore.sales.application.CartService;
 import com.bookstore.sales.application.CheckoutService;
+import com.bookstore.sales.application.CouponRedemption;
 import com.bookstore.sales.application.CouponService;
 import com.bookstore.sales.application.OrderAdminService;
 import com.bookstore.sales.application.OrderEventRelay;
@@ -50,6 +51,7 @@ import com.bookstore.sales.application.OrderService;
 import com.bookstore.sales.application.PurchaseHistoryService;
 import com.bookstore.sales.domain.OrderPlaced;
 import com.bookstore.sales.persistence.JdbcCartRepository;
+import com.bookstore.sales.persistence.JdbcCouponAttempts;
 import com.bookstore.sales.persistence.JdbcCouponRepository;
 import com.bookstore.sales.persistence.JdbcOrderNumberSequence;
 import com.bookstore.sales.persistence.JdbcOrderEventOutbox;
@@ -97,7 +99,8 @@ class CdiWiringTest {
             CartService.class, CheckoutService.class, OrderService.class, OrderAdminService.class,
             PurchaseHistoryService.class, OrderNotificationObserver.class,
             JdbcCartRepository.class, JdbcOrderRepository.class, JdbcOrderNumberSequence.class, JdbcOrderRequestLog.class,
-            JdbcOrderEventOutbox.class, OrderEventRelay.class, CouponService.class, JdbcCouponRepository.class,
+            JdbcOrderEventOutbox.class, OrderEventRelay.class, CouponService.class, CouponRedemption.class,
+            JdbcCouponRepository.class, JdbcCouponAttempts.class,
             ReviewService.class, ReviewAdminService.class, JdbcReviewRepository.class,
             BookstoreWiring.class, CdiDomainEventPublisher.class);
 

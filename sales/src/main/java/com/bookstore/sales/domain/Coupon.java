@@ -1,5 +1,6 @@
 package com.bookstore.sales.domain;
 
+import com.bookstore.shared.kernel.error.ConflictException;
 import com.bookstore.shared.kernel.error.RuleViolationException;
 import com.bookstore.shared.kernel.money.Money;
 import com.bookstore.shared.kernel.validation.Guard;
@@ -14,12 +15,19 @@ import java.util.regex.Pattern;
  * A discount code the administrator hands out, for example {@code KITAP10} for 10 % off (ORD-13).
  *
  * <p>A coupon takes a percentage off the price of the books; the shipping cost is not discounted.
- * It can be used until the end of its last day and while the administrator keeps it active.
+ * It can be used until the end of its last day in the store's time zone ({@link StoreCalendar}) and
+ * while the administrator keeps it active.
  */
 public final class Coupon {
 
     /** Error code for a code that does not exist, has expired or was switched off. */
     public static final String INVALID = "coupon.invalid";
+
+    /** Error code for a new coupon whose code another coupon already has. */
+    public static final String CODE_TAKEN = "coupon.code-taken";
+
+    /** The shortest code: 36<sup>6</sup>, about two billion, codes are too many to guess. */
+    public static final int CODE_MIN_LENGTH = 6;
 
     /** The longest code. */
     public static final int CODE_MAX_LENGTH = 20;
@@ -27,7 +35,7 @@ public final class Coupon {
     /** The largest discount, in percent. */
     public static final int MAX_PERCENT = 90;
 
-    private static final Pattern CODE = Pattern.compile("[A-Z0-9-]{3," + CODE_MAX_LENGTH + "}");
+    private static final Pattern CODE = Pattern.compile("[A-Z0-9-]{" + CODE_MIN_LENGTH + "," + CODE_MAX_LENGTH + "}");
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     private final String code;
@@ -45,7 +53,7 @@ public final class Coupon {
     /**
      * Creates an active coupon.
      *
-     * @param code    3 to 20 letters, digits or hyphens; stored in capitals
+     * @param code    6 to 20 letters, digits or hyphens; stored in capitals
      * @param percent the discount, from 1 to {@value #MAX_PERCENT}
      * @param lastDay the last day it can be used
      * @return the coupon, not yet stored
@@ -72,21 +80,23 @@ public final class Coupon {
      *
      * @param code the code as typed
      * @return the code
-     * @throws com.bookstore.shared.kernel.error.ValidationException if it is not 3 to 20 letters, digits or hyphens
+     * @throws com.bookstore.shared.kernel.error.ValidationException if it is not 6 to 20 letters, digits or hyphens
      */
     public static String normalise(String code) {
         return Guard.requireMatches(Guard.requireText(code, "couponCode", CODE_MAX_LENGTH).toUpperCase(Locale.ROOT),
-                CODE, "couponCode", "must be 3 to " + CODE_MAX_LENGTH + " letters, digits or hyphens");
+                CODE, "couponCode",
+                "must be " + CODE_MIN_LENGTH + " to " + CODE_MAX_LENGTH + " letters, digits or hyphens");
     }
 
     /**
-     * Tells whether the coupon can be used today.
+     * Tells whether the coupon can be used now: until midnight in Istanbul at the end of its last
+     * day, whatever time zone the clock runs in.
      *
-     * @param clock the clock giving today's date
-     * @return {@code true} if it is active and its last day has not passed
+     * @param clock the clock giving the current moment
+     * @return {@code true} if it is active and its last day has not passed in the store's time zone
      */
     public boolean isUsable(Clock clock) {
-        return active && !LocalDate.now(clock).isAfter(lastDay);
+        return active && !StoreCalendar.today(clock).isAfter(lastDay);
     }
 
     /**
@@ -119,6 +129,16 @@ public final class Coupon {
     /** Stops customers from using the coupon; orders that used it keep their discount. */
     public void deactivate() {
         active = false;
+    }
+
+    /**
+     * Returns the error for a new coupon whose code is already used.
+     *
+     * @param code the code
+     * @return the error
+     */
+    public static ConflictException codeTaken(String code) {
+        return new ConflictException(CODE_TAKEN, "The coupon code " + code + " is already used");
     }
 
     /**

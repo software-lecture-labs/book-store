@@ -2,8 +2,10 @@ package com.bookstore.sales.persistence;
 
 import com.bookstore.sales.domain.Coupon;
 import com.bookstore.sales.domain.CouponRepository;
+import com.bookstore.shared.jdbc.DataAccessException;
 import com.bookstore.shared.jdbc.JdbcExecutor;
 import com.bookstore.shared.jdbc.RowMapper;
+import com.bookstore.shared.kernel.error.NotFoundException;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -39,12 +41,27 @@ public class JdbcCouponRepository implements CouponRepository {
     }
 
     @Override
-    public Coupon save(Coupon coupon) {
+    public Coupon add(Coupon coupon) {
+        try {
+            jdbc.update("INSERT INTO coupons (code, percent_off, last_day, active) VALUES (?, ?, ?, ?)",
+                    coupon.code(), coupon.percent(), coupon.lastDay(), coupon.isActive());
+        } catch (DataAccessException e) {
+            // The code is the table's only unique key. A plain name check is not enough: when two inserts
+            // collide at the same moment, H2 reports its internal index name instead of pk_coupons.
+            if (e.violates("pk_coupons") || e.isUniqueViolation()) {
+                throw Coupon.codeTaken(coupon.code());
+            }
+            throw e;
+        }
+        return coupon;
+    }
+
+    @Override
+    public Coupon update(Coupon coupon) {
         int updated = jdbc.update("UPDATE coupons SET percent_off = ?, last_day = ?, active = ? WHERE code = ?",
                 coupon.percent(), coupon.lastDay(), coupon.isActive(), coupon.code());
         if (updated == 0) {
-            jdbc.update("INSERT INTO coupons (code, percent_off, last_day, active) VALUES (?, ?, ?, ?)",
-                    coupon.code(), coupon.percent(), coupon.lastDay(), coupon.isActive());
+            throw new NotFoundException("Coupon", coupon.code());
         }
         return coupon;
     }
@@ -52,11 +69,6 @@ public class JdbcCouponRepository implements CouponRepository {
     @Override
     public Optional<Coupon> findByCode(String code) {
         return jdbc.query("SELECT " + COLUMNS + " FROM coupons WHERE code = ?", COUPONS, code).stream().findFirst();
-    }
-
-    @Override
-    public boolean exists(String code) {
-        return jdbc.exists("SELECT 1 FROM coupons WHERE code = ?", code);
     }
 
     @Override

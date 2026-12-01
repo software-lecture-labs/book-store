@@ -3,6 +3,7 @@ package com.bookstore.sales.rest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.bookstore.sales.api.GuestCart;
+import com.bookstore.sales.application.CouponRedemption;
 import com.bookstore.sales.application.FakeCatalog;
 import com.bookstore.sales.application.SalesShop;
 import com.bookstore.shared.kernel.identity.CustomerId;
@@ -38,8 +39,7 @@ class SalesResourcesTest {
             case "admin" -> Optional.of(new Caller(CustomerId.of(999), Caller.ADMIN));
             default -> Optional.empty();
         }, new CartResource(shop.cart, () -> visitorCart), new OrderResource(shop.checkout, shop.myOrders),
-                new OrderAdminResource(shop.orderAdmin), new CouponResource(shop.coupons),
-                new AdminCouponResource(shop.coupons));
+                new OrderAdminResource(shop.orderAdmin), new AdminCouponResource(shop.coupons));
         anonymous = server.client();
         ayse = anonymous.as("ayse", "pw");
         mehmet = anonymous.as("mehmet", "pw");
@@ -200,11 +200,14 @@ class SalesResourcesTest {
         assertThat(admin.post("/api/v1/admin/coupons", coupon).code()).isEqualTo("coupon.code-taken");
         assertThat(admin.get("/api/v1/admin/coupons").json().findValuesAsText("code")).containsExactly("KITAP10");
 
-        assertThat(anonymous.get("/api/v1/coupons/KITAP10").status()).isEqualTo(401);
-        assertThat(ayse.get("/api/v1/coupons/kitap10").json().get("percent").asInt()).isEqualTo(10);
-        assertThat(ayse.get("/api/v1/coupons/YOK").code()).isEqualTo("coupon.invalid");
-
         ayse.post("/api/v1/cart/items", "{\"bookId\": " + dune.id().value() + ", \"quantity\": 1}");
+        assertThat(anonymous.post("/api/v1/orders/quote", "{\"couponCode\": \"KITAP10\"}").status()).isEqualTo(401);
+        JsonNode quote = ayse.post("/api/v1/orders/quote", "{\"couponCode\": \"kitap10\"}").json();
+        assertThat(quote.get("couponPercent").asInt()).isEqualTo(10);
+        assertThat(quote.get("discount").get("amount").decimalValue()).isEqualByComparingTo("10.00");
+        assertThat(quote.get("total").get("amount").decimalValue()).isEqualByComparingTo("139.90");
+        assertThat(ayse.post("/api/v1/orders/quote", "{\"couponCode\": \"YOKKOD\"}").code()).isEqualTo("coupon.invalid");
+
         JsonNode order = ayse.post("/api/v1/orders", "{\"addressId\": " + shop.defaultAddressId(ayseId)
                 + ", \"paymentMethod\": \"CREDIT_CARD\", \"couponCode\": \"KITAP10\"}").json();
         assertThat(order.get("couponCode").asText()).isEqualTo("KITAP10");
@@ -212,7 +215,21 @@ class SalesResourcesTest {
 
         assertThat(admin.put("/api/v1/admin/coupons/KITAP10/active", "{\"active\": false}").json().get("usable")
                 .asBoolean()).isFalse();
-        assertThat(ayse.get("/api/v1/coupons/KITAP10").status()).isEqualTo(422);
+        ayse.post("/api/v1/cart/items", "{\"bookId\": " + dune.id().value() + ", \"quantity\": 1}");
+        assertThat(ayse.post("/api/v1/orders/quote", "{\"couponCode\": \"KITAP10\"}").status()).isEqualTo(422);
+    }
+
+    @Test
+    void tooManyCouponCodesAreAnsweredWith429() {
+        ayse.post("/api/v1/cart/items", "{\"bookId\": " + dune.id().value() + ", \"quantity\": 1}");
+        for (int i = 0; i < CouponRedemption.MAX_ATTEMPTS; i++) {
+            assertThat(ayse.post("/api/v1/orders/quote", "{\"couponCode\": \"TAHMIN" + i + "\"}").status())
+                    .isEqualTo(422);
+        }
+
+        HttpTestClient.Reply refused = ayse.post("/api/v1/orders/quote", "{\"couponCode\": \"TAHMIN99\"}");
+        assertThat(refused.status()).isEqualTo(429);
+        assertThat(refused.code()).isEqualTo(CouponRedemption.TOO_MANY_ATTEMPTS);
     }
 
     private static String placeOrder(long addressId) {
