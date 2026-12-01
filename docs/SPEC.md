@@ -92,6 +92,7 @@ Book Store, kitap satışı yapan bir web uygulamasıdır. İki hedefi vardır:
 | ADM-6 | Kullanıcıları listeleme, pasife/aktife alma. | S |
 | ADM-7 | Yorumları listeleme ve uygunsuz yorumu kaldırma. | S |
 | ADM-8 | Özet ekranı: toplam kitap, stoğu azalan kitaplar, bekleyen siparişler. | C |
+| ADM-11 | Sipariş listesi durumla birlikte sipariş numarasının bir parçasına (büyük-küçük harf fark etmez) ve tarih aralığına göre de süzülür; süzgeçler birlikte uygulanır ve adres çubuğunda saklanır. Tarihler **mağazanın saat dilimine** (İstanbul) göredir: gece 00:30'da verilen sipariş o günün siparişidir, sunucunun saati UTC olsa da değişmez. Bitiş başlangıçtan önce olamaz (422), tarih biçimi hatalıysa 400 `request.bad-parameter`. Kural sunucudadır; sayfayı atlayan bir istek de aynı kurala takılır (`GET /api/v1/admin/orders?status=&orderNumber=&from=&to=`). | S |
 
 ### 3.7 Yorum ve puanlama (REV)
 
