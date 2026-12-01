@@ -158,7 +158,8 @@ Bir kitaba yorum yazabilmek için o kitabı satın almış ve siparişin **Tesli
 
 ### Siparişler
 
-- Bütün siparişler; üstteki **Durum** listesiyle süzülür.
+- Bütün siparişler en yenisi üstte listelenir. Üstteki formla süzebilirsiniz: **Durum**, **Sipariş numarası** *(numaranın bir parçası yeterli, ör. `000123`)*, **Başlangıç tarihi** ve **Bitiş tarihi**. Süzgeçler birlikte uygulanır; boş bıraktığınız süzgeç hesaba katılmaz. Seçimleriniz adres çubuğunda kalır.
+- Tarihler İstanbul saatiyle hesaplanır: gece 00:30'da verilen sipariş o günün siparişidir. Bitiş tarihi başlangıçtan önceyse liste gösterilmez, bir uyarı çıkar.
 - Bir siparişe tıklayınca müşteri numarası, adres, kitaplar ve o durumdan geçilebilecek adımların düğmeleri görünür:
 
   | Şimdiki durum | Düğmeler |

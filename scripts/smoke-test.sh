@@ -94,6 +94,14 @@ expect 200 "the administrator ships the order"
 call PUT "/admin/orders/$order/status" -u "$ADMIN" -H "$JSON" -d '{"status":"DELIVERED"}'
 expect 200 "the administrator marks it delivered"
 
+today=$(TZ=Europe/Istanbul date +%F)
+call GET "/admin/orders?orderNumber=${order: -6}&from=$today&to=$today" -u "$ADMIN"
+expect 200 "the administrator filters orders by number and today's date"
+grep -q "\"orderNumber\":\"$order\"" "$WORK/body" || fail "the filtered list holds the order"
+pass "the filtered list holds the order"
+call GET "/admin/orders?from=$today&to=2000-01-01" -u "$ADMIN"
+expect 422 "a date range that runs backwards is refused"
+
 call GET "/books/$book/reviews/eligibility" -b "$JAR"
 [[ "$status" == "200" && "$(field canReview)" == "true" ]] || fail "the customer may review a delivered book"
 pass "the customer may review a delivered book"
