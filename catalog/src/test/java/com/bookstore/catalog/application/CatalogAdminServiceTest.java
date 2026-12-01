@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.bookstore.catalog.api.AdminBookRow;
+import com.bookstore.catalog.api.AuthorView;
 import com.bookstore.catalog.api.BookCommand;
 import com.bookstore.catalog.api.BookDetails;
 import com.bookstore.catalog.api.BookSearchQuery;
@@ -227,4 +228,22 @@ class CatalogAdminServiceTest {
         assertThat(stats.activeBooks()).isEqualTo(3);
         assertThat(stats.lowStock()).extracting(AdminBookRow::title).containsExactly("Sold out", "Three left");
     }
+
+    @Test
+    void renamingAnOutdatedAuthorOrCategoryIsRefused() {
+        AuthorView author = shop.admin.addAuthor("Ali");
+        shop.admin.renameAuthor(author.id(), "Ali Veli", author.version());
+        assertThatThrownBy(() -> shop.admin.renameAuthor(author.id(), "Veli", author.version()))
+                .isInstanceOfSatisfying(ConflictException.class,
+                        e -> assertThat(e.code()).isEqualTo(ConflictException.CONCURRENT_MODIFICATION));
+        assertThat(shop.admin.findAuthor(author.id()).name()).isEqualTo("Ali Veli");
+
+        CategoryNode category = shop.admin.addCategory("Art", null);
+        shop.admin.renameCategory(category.id(), "Arts", category.version());
+        assertThatThrownBy(() -> shop.admin.renameCategory(category.id(), "Crafts", category.version()))
+                .isInstanceOfSatisfying(ConflictException.class,
+                        e -> assertThat(e.code()).isEqualTo(ConflictException.CONCURRENT_MODIFICATION));
+        assertThat(shop.admin.findCategory(category.id()).name()).isEqualTo("Arts");
+    }
+
 }

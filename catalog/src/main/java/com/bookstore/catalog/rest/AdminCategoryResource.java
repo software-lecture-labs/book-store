@@ -5,6 +5,7 @@ import com.bookstore.catalog.api.CategoryNode;
 import com.bookstore.catalog.rest.CatalogAdminRequests.CategoryRequest;
 import com.bookstore.catalog.rest.CatalogAdminRequests.NameRequest;
 import com.bookstore.shared.web.Callers;
+import com.bookstore.shared.web.EntityTags;
 import com.bookstore.shared.web.Params;
 
 import java.net.URI;
@@ -15,12 +16,14 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.HeaderParam;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.EntityTag;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.SecurityContext;
@@ -66,13 +69,27 @@ public class AdminCategoryResource {
         return Response.created(URI.create("admin/categories/" + added.id())).entity(added).build();
     }
 
-    /** @param security the request's security @param id the category @param category the new name @return it */
+    /**
+     * Renames a category. An {@code If-Match} naming an outdated version is refused with 412
+     * (ADR-0022).
+     *
+     * @param security the request's security
+     * @param id       the category
+     * @param ifMatch  the version the caller read, or {@code null} for no check
+     * @param category the new name
+     * @return the changed category, with its version as {@code ETag}
+     */
     @PUT
     @Path("{id}")
-    public CategoryNode rename(@Context SecurityContext security, @PathParam("id") String id,
-                               @Valid @NotNull NameRequest category) {
+    public Response rename(@Context SecurityContext security, @PathParam("id") String id,
+                           @HeaderParam(EntityTags.IF_MATCH) String ifMatch,
+                           @Valid @NotNull NameRequest category) {
         Callers.administrator(security);
-        return catalog.renameCategory(Params.id("id", id), category.name());
+        long categoryId = Params.id("id", id);
+        Integer expected = ifMatch == null ? null
+                : EntityTags.expectedVersion(ifMatch, catalog.findCategory(categoryId).version());
+        CategoryNode renamed = catalog.renameCategory(categoryId, category.name(), expected);
+        return Response.ok(renamed).tag(new EntityTag(Integer.toString(renamed.version()))).build();
     }
 
     /** @param security the request's security @param id the category @return 204 */
