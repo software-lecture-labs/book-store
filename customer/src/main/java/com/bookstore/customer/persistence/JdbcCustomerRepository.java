@@ -13,6 +13,7 @@ import com.bookstore.shared.jdbc.JdbcExecutor;
 import com.bookstore.shared.jdbc.RecordRowMapper;
 import com.bookstore.shared.kernel.address.Address;
 import com.bookstore.shared.kernel.error.ConflictException;
+import com.bookstore.shared.kernel.error.NotFoundException;
 import com.bookstore.shared.kernel.identity.CustomerId;
 import com.bookstore.shared.kernel.paging.Page;
 import com.bookstore.shared.kernel.paging.PageRequest;
@@ -98,6 +99,15 @@ public class JdbcCustomerRepository implements CustomerRepository {
     // ---------------------------------------------------------------- commands
 
     @Override
+    public void savePreferences(CustomerId customerId, Preferences preferences) {
+        int changed = jdbc.update("UPDATE users SET preferred_language = ?, preferred_theme = ? WHERE id = ?",
+                preferences.language(), preferences.theme(), customerId);
+        if (changed == 0) {
+            throw new NotFoundException("Customer", customerId);
+        }
+    }
+
+    @Override
     public Customer save(Customer customer) {
         try {
             if (customer.isNew()) {
@@ -110,11 +120,9 @@ public class JdbcCustomerRepository implements CustomerRepository {
             } else {
                 jdbc.updateVersioned("Customer " + customer.id(),
                         "UPDATE users SET email = ?, first_name = ?, last_name = ?, password_hash = ?, active = ?, "
-                                + "preferred_language = ?, preferred_theme = ?, version = version + 1 "
-                                + "WHERE id = ? AND version = ?",
+                                + "version = version + 1 WHERE id = ? AND version = ?",
                         customer.email().value(), customer.name().firstName(), customer.name().lastName(),
-                        customer.passwordHash(), customer.isActive(), customer.preferences().language(),
-                        customer.preferences().theme(), customer.id(), customer.version());
+                        customer.passwordHash(), customer.isActive(), customer.id(), customer.version());
                 customer.markPersisted(customer.id(), customer.version() + 1);
             }
         } catch (DataAccessException e) {

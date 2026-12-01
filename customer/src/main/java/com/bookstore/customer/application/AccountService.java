@@ -181,7 +181,12 @@ public class AccountService implements AccountFacade {
     @Override
     public CustomerView changePreferences(CustomerId customerId, String language, String theme) {
         Preferences preferences = Preferences.of(language, theme);
-        return change(customerId, customer -> customer.changePreferences(preferences));
+        return transactions.inTransaction(() -> {
+            Customer customer = requireCustomer(customerId);
+            customer.changePreferences(preferences);
+            customers.savePreferences(customerId, preferences);
+            return CustomerMapper.viewOf(customer);
+        });
     }
 
     /**

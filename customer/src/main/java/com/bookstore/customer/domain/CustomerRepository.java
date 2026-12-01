@@ -55,11 +55,25 @@ public interface CustomerRepository {
     Page<Customer> findAll(PageRequest page);
 
     /**
-     * Inserts a new customer or updates a stored one, including their saved addresses.
+     * Inserts a new customer or updates a stored one, including their saved addresses. An update
+     * keeps the stored preferences; {@link #savePreferences} changes those.
      *
      * @param customer the customer
      * @return the same customer, with ids and versions updated
      * @throws com.bookstore.shared.kernel.error.ConflictException if the e-mail address is taken
      */
     Customer save(Customer customer);
+
+    /**
+     * Stores the language and colour theme a customer chose for the pages (ACC-8), and nothing else.
+     *
+     * <p>The preferences are a setting of the pages, not part of the profile, so this neither checks
+     * nor raises the customer's version: changing the theme in one tab does not make a profile form
+     * open in another tab stale. In turn {@link #save(Customer)} leaves the stored preferences alone.
+     *
+     * @param customerId  the customer
+     * @param preferences the new preferences
+     * @throws com.bookstore.shared.kernel.error.NotFoundException if there is no such customer
+     */
+    void savePreferences(CustomerId customerId, Preferences preferences);
 }
