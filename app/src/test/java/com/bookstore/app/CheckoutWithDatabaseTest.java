@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -110,6 +111,43 @@ class CheckoutWithDatabaseTest {
         store.declineCards.set(false);
         assertThat(place(ayse).orderNumber()).as("the rolled-back number is handed out again")
                 .isEqualTo("BS-2026-000001");
+    }
+
+    /**
+     * The customer cancels while the administrator ships the same order (ORD-14): each runs in its own
+     * transaction on its own connection. Exactly one wins, and the stock matches the winner.
+     */
+    @Test
+    void aCustomerCancellingWhileTheAdministratorShipsLeavesOneConsistentOutcome() throws Exception {
+        store.cart.add(CartRef.customer(ayse.id()), dune.id(), 4);
+        String number = place(ayse).orderNumber();
+        CountDownLatch start = new CountDownLatch(1);
+
+        List<Throwable> failures = new ArrayList<>();
+        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+            List<Future<OrderDetails>> runs = List.of(
+                    pool.submit(() -> {
+                        start.await();
+                        return store.module.orders().cancel(ayse.id(), number);
+                    }),
+                    pool.submit(() -> {
+                        start.await();
+                        return store.orderAdmin.changeStatus(number, "SHIPPED");
+                    }));
+            start.countDown();
+            for (Future<OrderDetails> run : runs) {
+                try {
+                    run.get();
+                } catch (ExecutionException e) {
+                    failures.add(e.getCause());
+                }
+            }
+        }
+
+        assertThat(failures).singleElement().isInstanceOf(ConflictException.class);
+        String status = store.orderAdmin.order(number).status();
+        assertThat(status).isIn("CANCELLED", "SHIPPED");
+        assertThat(stockOf(dune)).isEqualTo(status.equals("CANCELLED") ? 5 : 1);
     }
 
     @Test

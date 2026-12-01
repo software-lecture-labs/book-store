@@ -8,6 +8,7 @@ import com.bookstore.sales.domain.Order;
 import com.bookstore.sales.domain.OrderEventOutbox;
 import com.bookstore.sales.domain.OrderNumber;
 import com.bookstore.sales.domain.OrderRepository;
+import com.bookstore.sales.domain.OrderStatus;
 import com.bookstore.shared.kernel.error.AccessDeniedException;
 import com.bookstore.shared.kernel.error.NotFoundException;
 import com.bookstore.shared.kernel.identity.CustomerId;
@@ -36,7 +37,12 @@ public class OrderService implements OrderFacade {
     /**
      * Creates the service.
      *
-     * @param orders where orders are stored
+     * @param orders       where orders are stored
+     * @param stock        the catalog's stock, for returning the copies of a cancelled order (ORD-7)
+     * @param transactions runs a cancellation in one transaction
+     * @param outbox       keeps the cancellation's event with the order (ADR-0022)
+     * @param relay        hands the event on right after the transaction
+     * @param clock        the time of the cancellation
      */
     @Inject
     public OrderService(OrderRepository orders, StockFacade stock, TransactionRunner transactions,
@@ -85,6 +91,12 @@ public class OrderService implements OrderFacade {
         return SalesMapper.detailsOf(order);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The order is saved before its copies go back: if the administrator changed it meanwhile, the
+     * stale version is refused (409 {@code concurrent-modification}) and nothing else happens.
+     */
     @Override
     public OrderDetails cancel(CustomerId customerId, String orderNumber) {
         OrderNumber number = new OrderNumber(orderNumber);
@@ -93,9 +105,12 @@ public class OrderService implements OrderFacade {
             if (!order.isOwnedBy(customerId)) {
                 throw new AccessDeniedException("Order " + number + " belongs to another customer");
             }
+            if (order.status() == OrderStatus.CANCELLED) {
+                return order;
+            }
             order.cancel(clock);
-            stock.release(order.quantitiesByBook());
             Order saved = orders.save(order);
+            stock.release(order.quantitiesByBook());
             outbox.append(order.pullEvents());
             return saved;
         });

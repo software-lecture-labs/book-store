@@ -94,6 +94,25 @@ class OrderManagementTest {
     }
 
     @Test
+    void cancellingAgainAnswersTheCancelledOrderWithoutReturningTheStockTwice() {
+        String number = shop.buy(ayse, dune, 4).orderNumber();
+        shop.myOrders.cancel(ayse, number);
+
+        OrderDetails again = shop.myOrders.cancel(ayse, number);
+
+        assertThat(again.status()).isEqualTo("CANCELLED");
+        assertThat(shop.catalog.stockOf(dune.id())).isEqualTo(10);
+    }
+
+    @Test
+    void aPaidOrderCanBeCancelledUntilItShips() {
+        String number = shop.buy(ayse, dune, 2).orderNumber();
+        assertThat(shop.myOrders.myOrder(ayse, number).status()).isEqualTo("PAID");
+
+        assertThat(shop.myOrders.cancel(ayse, number).status()).isEqualTo("CANCELLED");
+    }
+
+    @Test
     void customerCannotCancelAnotherCustomersOrder() {
         String number = shop.buy(mehmet, dune, 1).orderNumber();
 

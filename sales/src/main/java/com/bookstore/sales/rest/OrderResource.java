@@ -119,7 +119,7 @@ public class OrderResource {
         return orders.myOrder(me(security), number);
     }
 
-    /** Cancels a customer's cancellable order and returns its stock. */
+    /** @param security the request's security @param number the order @return the cancelled order (ORD-14) */
     @POST
     @Path("{number}/cancel")
     public OrderDetails cancel(@Context SecurityContext security, @PathParam("number") String number) {
