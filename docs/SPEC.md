@@ -67,6 +67,7 @@ Book Store, kitap satışı yapan bir web uygulamasıdır. İki hedefi vardır:
 | ORD-9 | Sipariş oluştuğunda ve durumu değiştiğinde müşteriye bildirim üretilir (e-posta **gönderilmez**, log'a yazılır). Bildirim, isteği bekletmeden arka planda işlenir. | S |
 | ORD-10 | Her siparişin insan tarafından okunabilir benzersiz bir numarası vardır (ör. `BS-2026-000042`). | S |
 | ORD-11 | Kargo ücreti kurala göre hesaplanır: sepet tutarı 500 TL ve üzeriyse ücretsiz, altındaysa sabit 49,90 TL. Kural kod değiştirmeden başka bir kuralla değiştirilebilir olmalıdır. | S |
+| ORD-14 | Müşteri, kargoya verilmemiş (`CREATED` ya da `PAID`) siparişini kendisi iptal eder (`POST /orders/{number}/cancel`): stok geri eklenir (ORD-7), bildirim üretilir (ORD-9). Başkasının siparişi 403, kargodaki ya da teslim edilmiş sipariş 409 `order.illegal-transition` döner. İptal edilmiş siparişi yeniden iptal etmek siparişi değiştirmeden döndürür. Yönetici aynı anda siparişi kargoya verirse biri kazanır, diğeri 409 alır; stok kazananla uyumludur. Ödeme simüle edildiği için ödenmiş siparişin iadesi de bu sürümde yapılmaz *(gerçek ödeme kapsam dışı, bölüm 5)*. | S |
 
 ### 3.5 Üyelik ve yetkilendirme (ACC)
 

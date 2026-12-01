@@ -115,6 +115,8 @@ Düğmeye iki kez basmak ya da bağlantı koptuktan sonra tekrar denemek ikinci 
 
 Geçmiş siparişleriniz en yenisi üstte listelenir. Birine tıklayınca kitaplar, tutarlar, teslimat adresi, ödeme yöntemi ve **durum** görünür. Siparişin durumunu yönetici ilerletir: **Oluşturuldu → Ödendi → Kargoda → Teslim edildi**, ya da **İptal edildi**.
 
+Sipariş henüz kargoya verilmediyse *(durumu **Oluşturuldu** ya da **Ödendi**)* sipariş detayında **Siparişi iptal et** düğmesi görünür. Onayladığınızda sipariş **İptal edildi** olur ve kitaplar stoğa geri döner. Kargoya verilmiş siparişi iptal edemezsiniz. Bu sürümde ödeme gerçek olmadığı için iade de yapılmaz.
+
 ### Hesabım
 
 - **Bilgilerim:** ad, soyad, e-posta.
