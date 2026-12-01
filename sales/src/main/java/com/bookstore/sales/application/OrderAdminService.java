@@ -18,7 +18,6 @@ import com.bookstore.shared.kernel.paging.PageRequest;
 import com.bookstore.shared.kernel.transaction.TransactionRunner;
 
 import java.time.Clock;
-import java.time.ZoneOffset;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -89,9 +88,7 @@ public class OrderAdminService implements OrderAdminFacade {
     @Override
     public Page<OrderSummary> search(OrderSearchQuery query, PageRequest page) {
         OrderStatus status = query.status() == null ? null : SalesMapper.statusOf(query.status());
-        OrderSearchCriteria criteria = new OrderSearchCriteria(status,
-                query.from() == null ? null : query.from().atStartOfDay(ZoneOffset.UTC).toInstant(),
-                query.to() == null ? null : query.to().plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant(),
+        OrderSearchCriteria criteria = OrderSearchCriteria.forStoreDays(status, query.from(), query.to(),
                 query.orderNumber());
         return orders.search(criteria, page).map(SalesMapper::summaryOf);
     }

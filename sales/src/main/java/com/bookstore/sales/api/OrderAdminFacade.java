@@ -30,8 +30,8 @@ public interface OrderAdminFacade {
     Page<OrderSummary> ordersIn(String status, PageRequest page);
 
     /**
-     * Searches orders by optional status, number fragment and inclusive calendar-date range.
-     * Dates are interpreted in UTC.
+     * Searches orders by optional status, number fragment and inclusive range of days (ADM-11).
+     * Days are store days in Istanbul, whatever the server's time zone.
      *
      * @param query the filters
      * @param page  which page to return
