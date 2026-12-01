@@ -113,6 +113,10 @@ class BookstoreHttpTest {
         assertThat(sales.get("orderCount").asLong()).isEqualTo(1);
         assertThat(sales.get("unitsSold").asLong()).isEqualTo(2);
         assertThat(sales.get("revenue").get("amount").decimalValue()).isEqualByComparingTo("700.00");
+        assertThat(admin.get("/api/v1/admin/sales?from=2026-11-14&to=2026-11-14").json().get("orderCount").asLong())
+                .isEqualTo(1);
+        assertThat(admin.get("/api/v1/admin/sales?from=2026-11-15&to=2026-11-14").status()).isEqualTo(422);
+        assertThat(deniz.get("/api/v1/admin/sales").status()).isEqualTo(403);
 
         // Now the review is welcome and shows up in the book's rating.
         assertThat(deniz.post("/api/v1/books/" + dune + "/reviews", "{\"stars\": 5, \"comment\": \"Harika\"}")

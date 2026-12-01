@@ -14,6 +14,17 @@
   <nav id="admin-nav" class="tabs" data-i18n-label="admin.heading"></nav>
   <div id="messages"></div>
   <h1 data-i18n="admin.salesHeading">Satış raporu</h1>
+  <form id="sales-range" class="sales-range panel">
+    <div class="field">
+      <label for="sales-from" data-i18n="admin.salesFrom">Başlangıç</label>
+      <input id="sales-from" name="from" type="date" required>
+    </div>
+    <div class="field">
+      <label for="sales-to" data-i18n="admin.salesTo">Bitiş</label>
+      <input id="sales-to" name="to" type="date" required>
+    </div>
+    <button type="submit" data-i18n="admin.salesShow">Göster</button>
+  </form>
   <p id="sales-period" class="hint"></p>
   <div id="sales-figures" class="figures" aria-live="polite"></div>
   <section class="panel">

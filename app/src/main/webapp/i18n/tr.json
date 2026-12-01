@@ -201,13 +201,16 @@
   "admin.tabReviews": "Yorumlar",
   "admin.salesTitle": "Satış raporu · Yönetim",
   "admin.salesHeading": "Satış raporu",
+  "admin.salesFrom": "Başlangıç",
+  "admin.salesTo": "Bitiş",
+  "admin.salesShow": "Göster",
   "admin.salesPeriod": "Dönem: {from} – {to}",
   "admin.revenue": "Toplam gelir (kargo dahil)",
   "admin.reportOrders": "Sipariş",
   "admin.unitsSold": "Satılan adet",
   "admin.dailyRevenue": "Günlük gelir",
   "admin.chartBar": "{date}: {revenue}",
-  "admin.salesNote": "Ödenmiş, kargolanmış ve teslim edilmiş siparişler dahildir; oluşturulmuş ve iptal edilmiş siparişler hariçtir. Gelire kargo dahildir. Kitap sıralamaları, bu dönemde satışı olan kitaplar arasındadır; kitap geliri kargoyu içermez.",
+  "admin.salesNote": "Günler İstanbul saatiyle hesaplanır. Ödenmiş, kargolanmış ve teslim edilmiş siparişler dahildir; oluşturulmuş ve iptal edilmiş siparişler hariçtir. Gelire kargo dahildir. Kitap sıralamaları, bu dönemde satışı olan kitaplar arasındadır; kitap geliri kargoyu içermez. Bir rapor en çok 366 günü kapsar.",
   "admin.bestSelling": "En çok satan ilk 5",
   "admin.leastSelling": "En az satan ilk 5",
   "admin.noBookSales": "Bu dönemde satılan kitap yok.",
@@ -329,5 +332,7 @@
   "problem.category.has-children": "Bu kategorinin alt kategorileri var; önce onları silin.",
   "problem.category.name-taken": "Aynı yerde bu adla bir kategori var.",
   "problem.customer.admin-protected": "Yönetici hesapları buradan kapatılamaz.",
-  "problem.request.unreadable": "Dosya okunamadı."
+  "problem.request.unreadable": "Dosya okunamadı.",
+  "problem.sales-report.period-reversed": "Bitiş tarihi başlangıç tarihinden önce olamaz.",
+  "problem.sales-report.period-too-long": "Rapor en çok 366 günü kapsayabilir. Daha kısa bir dönem seçin."
 }

@@ -6,6 +6,7 @@ import com.bookstore.sales.domain.OrderLine;
 import com.bookstore.sales.domain.OrderNumber;
 import com.bookstore.sales.domain.OrderRepository;
 import com.bookstore.sales.domain.OrderStatus;
+import com.bookstore.sales.domain.SalesPeriod;
 import com.bookstore.sales.domain.SalesReportData;
 import com.bookstore.shared.kernel.identity.BookId;
 import com.bookstore.shared.kernel.identity.CustomerId;
@@ -14,10 +15,9 @@ import com.bookstore.shared.kernel.paging.Page;
 import com.bookstore.shared.kernel.paging.PageRequest;
 import com.bookstore.shared.kernel.testing.InMemoryStore;
 
-import java.util.Comparator;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -70,44 +70,40 @@ public class InMemoryOrderRepository extends InMemoryStore<OrderId, Order> imple
     }
 
     @Override
-    public SalesReportData salesReport(Instant fromInclusive, Instant untilExclusive) {
-        List<Order> matching = all().stream()
+    public SalesReportData salesReport(SalesPeriod period) {
+        List<Order> settled = all().stream()
                 .filter(order -> isSettled(order.status()))
-                .filter(order -> !order.placedAt().isBefore(fromInclusive) && order.placedAt().isBefore(untilExclusive))
+                .filter(order -> !order.placedAt().isBefore(period.fromInclusive())
+                        && order.placedAt().isBefore(period.untilExclusive()))
                 .toList();
-        Map<LocalDate, DailyAccumulator> daily = new HashMap<>();
+        Map<Instant, HourAccumulator> hours = new HashMap<>();
         Map<BookId, BookAccumulator> books = new HashMap<>();
-        for (Order order : matching) {
-            LocalDate date = order.placedAt().atZone(ZoneOffset.UTC).toLocalDate();
-            daily.computeIfAbsent(date, ignored -> new DailyAccumulator()).add(order);
+        for (Order order : settled) {
+            hours.computeIfAbsent(order.placedAt().truncatedTo(ChronoUnit.HOURS), ignored -> new HourAccumulator())
+                    .add(order);
             order.lines().forEach(line -> books.computeIfAbsent(line.bookId(),
                     ignored -> new BookAccumulator(line.bookTitle())).add(line));
         }
 
-        List<SalesReportData.DailySales> dailySales = daily.entrySet().stream()
-                .map(entry -> new SalesReportData.DailySales(entry.getKey(), entry.getValue().revenue,
+        List<SalesReportData.HourlySales> hourly = hours.entrySet().stream()
+                .map(entry -> new SalesReportData.HourlySales(entry.getKey(), entry.getValue().revenue,
                         entry.getValue().orderCount, entry.getValue().unitsSold))
-                .sorted(Comparator.comparing(SalesReportData.DailySales::date))
                 .toList();
-        List<SalesReportData.BookSales> bestSelling = books.entrySet().stream()
+        List<SalesReportData.BookSales> sales = books.entrySet().stream()
                 .map(entry -> new SalesReportData.BookSales(entry.getKey(), entry.getValue().title,
                         entry.getValue().unitsSold, entry.getValue().revenue))
-                .sorted(Comparator.comparingLong(SalesReportData.BookSales::unitsSold).reversed()
-                        .thenComparing(SalesReportData.BookSales::revenue, Comparator.reverseOrder())
-                        .thenComparing(SalesReportData.BookSales::title)
-                        .thenComparing(book -> book.bookId().value()))
-                .limit(SalesReportData.RANKING_SIZE)
                 .toList();
-        List<SalesReportData.BookSales> leastSelling = books.entrySet().stream()
-                .map(entry -> new SalesReportData.BookSales(entry.getKey(), entry.getValue().title,
-                        entry.getValue().unitsSold, entry.getValue().revenue))
-                .sorted(Comparator.comparingLong(SalesReportData.BookSales::unitsSold)
-                        .thenComparing(SalesReportData.BookSales::revenue)
-                        .thenComparing(SalesReportData.BookSales::title)
-                        .thenComparing(book -> book.bookId().value()))
-                .limit(SalesReportData.RANKING_SIZE)
-                .toList();
-        return new SalesReportData(dailySales, bestSelling, leastSelling);
+        Comparator<SalesReportData.BookSales> fewestFirst = Comparator
+                .comparingLong(SalesReportData.BookSales::unitsSold)
+                .thenComparing(SalesReportData.BookSales::revenue);
+        Comparator<SalesReportData.BookSales> byTitleThenId = Comparator
+                .comparing(SalesReportData.BookSales::title)
+                .thenComparing(book -> book.bookId().value());
+        return new SalesReportData(hourly,
+                sales.stream().sorted(fewestFirst.reversed().thenComparing(byTitleThenId))
+                        .limit(SalesReportData.RANKING_SIZE).toList(),
+                sales.stream().sorted(fewestFirst.thenComparing(byTitleThenId))
+                        .limit(SalesReportData.RANKING_SIZE).toList());
     }
 
     private Page<Order> newestFirst(Predicate<Order> condition, PageRequest page) {
@@ -119,7 +115,7 @@ public class InMemoryOrderRepository extends InMemoryStore<OrderId, Order> imple
         return status == OrderStatus.PAID || status == OrderStatus.SHIPPED || status == OrderStatus.DELIVERED;
     }
 
-    private static final class DailyAccumulator {
+    private static final class HourAccumulator {
         private Money revenue = Money.ZERO;
         private long orderCount;
         private long unitsSold;

@@ -1,15 +1,36 @@
-// The administrator's sales report: settled orders for the last 30 UTC calendar days.
+// The administrator's sales report (ADM-12): settled orders of the chosen store days in Istanbul.
+// The server checks the period (order of the days, at most 366 days); the page only asks.
 
-import { api } from '../api.js';
-import { $, fill, h } from '../dom.js';
+import { api, query } from '../api.js';
+import { $, fill, formValues, h, param } from '../dom.js';
 import { formatDate, formatMoney, t } from '../i18n.js';
-import { showError } from '../layout.js';
+import { busy, clearMessages, showError } from '../layout.js';
 import { startAdminPage } from '../admin.js';
 
 await startAdminPage();
 
-try {
-  const report = await api.get('/admin/sales');
+const form = $('#sales-range');
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const { from, to } = formValues(form);
+  busy(form.querySelector('button'), () => show(from, to), form);
+});
+
+await show(param('from') ?? '', param('to') ?? '');
+
+async function show(from, to) {
+  clearMessages();
+  history.replaceState(null, '', `admin-sales.html${query({ from, to })}`);
+  try {
+    draw(await api.get(`/admin/sales${query({ from, to })}`));
+  } catch (error) {
+    showError(error, form);
+  }
+}
+
+function draw(report) {
+  form.elements.from.value = report.from;
+  form.elements.to.value = report.to;
   fill($('#sales-period'), t('admin.salesPeriod', {
     from: formatDate(report.from),
     to: formatDate(report.to),
@@ -21,8 +42,6 @@ try {
   fill($('#sales-chart'), chart(report.daily));
   fill($('#best-selling'), bookTable(report.bestSelling));
   fill($('#least-selling'), bookTable(report.leastSelling));
-} catch (error) {
-  showError(error);
 }
 
 function figure(label, value) {

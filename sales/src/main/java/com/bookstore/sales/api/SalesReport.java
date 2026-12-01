@@ -6,11 +6,12 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Sales paid, shipped or delivered in the last 30 UTC calendar days. Revenue includes shipping;
- * book rankings include books with at least one sale in the period.
+ * Sales paid, shipped or delivered in a period of store days (ADM-12); created and cancelled orders
+ * never count. Days are days in Istanbul. Revenue includes shipping; book rankings include books
+ * with at least one sale in the period.
  *
- * @param from             the first included date
- * @param to               the last included date
+ * @param from             the first included day
+ * @param to               the last included day
  * @param revenue          the total charged, including shipping
  * @param orderCount       the number of included orders
  * @param unitsSold        the number of copies sold
@@ -28,11 +29,25 @@ public record SalesReport(LocalDate from, LocalDate to, Money revenue, long orde
         leastSelling = List.copyOf(leastSelling);
     }
 
-    /** One day's settled sales. */
+    /**
+     * One store day's settled sales.
+     *
+     * @param date       the day in Istanbul
+     * @param revenue    what the orders charged, shipping included
+     * @param orderCount how many orders
+     * @param unitsSold  how many copies
+     */
     public record DailySales(LocalDate date, Money revenue, long orderCount, long unitsSold) {
     }
 
-    /** Sales of one book during the reporting period; shipping is not allocated to books. */
+    /**
+     * Sales of one book during the period; shipping is not shared out to books.
+     *
+     * @param bookId    the book
+     * @param title     its title on the orders
+     * @param unitsSold how many copies
+     * @param revenue   what the copies cost
+     */
     public record BookSales(long bookId, String title, long unitsSold, Money revenue) {
     }
 }

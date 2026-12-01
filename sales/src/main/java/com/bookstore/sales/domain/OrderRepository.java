@@ -5,7 +5,6 @@ import com.bookstore.shared.kernel.identity.CustomerId;
 import com.bookstore.shared.kernel.paging.Page;
 import com.bookstore.shared.kernel.paging.PageRequest;
 
-import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -56,13 +55,14 @@ public interface OrderRepository {
     Page<Order> findByStatus(OrderStatus status, PageRequest page);
 
     /**
-     * Aggregates paid, shipped and delivered orders in a half-open time range.
+     * Sums up the paid, shipped and delivered orders placed in a period (ADM-12), in one read so
+     * that the totals and the rankings agree with each other.
      *
-     * @param fromInclusive the first instant
-     * @param untilExclusive the first instant not included
-     * @return daily totals and the five highest- and lowest-volume books with sales
+     * @param period the store days to cover
+     * @return hourly totals and the {@value SalesReportData#RANKING_SIZE} highest- and lowest-volume
+     *         books with sales
      */
-    SalesReportData salesReport(Instant fromInclusive, Instant untilExclusive);
+    SalesReportData salesReport(SalesPeriod period);
 
     /**
      * Tells whether a customer has received a book, which is required before reviewing it.

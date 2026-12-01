@@ -207,6 +207,8 @@ address { font-style: normal; }
 .heading-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: 1rem; }
 .heading-row h1 { margin: 0; }
 .heading-row label.inline select { width: auto; }
+.sales-range { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; margin-bottom: 1rem; }
+.sales-range .field { margin: 0; }
 .figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
 .figure { display: grid; gap: .2rem; }
 .figure-label { color: var(--muted); font-size: .9rem; }

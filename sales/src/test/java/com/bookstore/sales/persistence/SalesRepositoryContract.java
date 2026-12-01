@@ -18,6 +18,7 @@ import com.bookstore.sales.domain.OrderStatus;
 import com.bookstore.sales.domain.OrderStatusChanged;
 import com.bookstore.sales.domain.PaymentMethod;
 import com.bookstore.sales.domain.ProductSnapshot;
+import com.bookstore.sales.domain.SalesPeriod;
 import com.bookstore.sales.domain.SalesReportData;
 import com.bookstore.sales.domain.ShippingPolicy;
 import com.bookstore.shared.jdbc.JdbcExecutor;
@@ -32,7 +33,9 @@ import com.bookstore.shared.kernel.testing.TestClock;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.Year;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -186,46 +189,49 @@ abstract class SalesRepositoryContract {
         }
 
         @Test
-        void salesReportCountsOnlySettledOrdersInTheRequestedRange() {
-            Order paid = place(ayse, TestClock.CLOCK, Map.of(dune, 2));
-            paid.markPaid(TestClock.CLOCK);
-            db.orders.save(paid);
-
-            Order delivered = place(mehmet, Clock.offset(TestClock.CLOCK, Duration.ofHours(1)),
-                    Map.of(madonna, 1));
+        void salesReportCountsOnlySettledOrdersOfTheStoreDaysInIstanbul() {
+            Order paid = paid(place(ayse, TestClock.CLOCK, Map.of(dune, 2)));
+            Order delivered = place(mehmet, Clock.offset(TestClock.CLOCK, Duration.ofHours(1)), Map.of(madonna, 1));
             delivered.markPaid(TestClock.CLOCK);
             delivered.ship(TestClock.CLOCK);
             delivered.deliver(TestClock.CLOCK);
             db.orders.save(delivered);
-
             Order cancelled = place(ayse, TestClock.CLOCK, Map.of(dune, 7));
             cancelled.cancel(TestClock.CLOCK);
             db.orders.save(cancelled);
             place(mehmet, TestClock.CLOCK, Map.of(madonna, 2));
-            Order outsideRange = place(ayse, Clock.offset(TestClock.CLOCK, Duration.ofDays(-2)),
-                    Map.of(dune, 4));
-            outsideRange.markPaid(TestClock.CLOCK);
-            db.orders.save(outsideRange);
+            // 00:30 in Istanbul on 14 November, still 13 November in UTC.
+            Order afterMidnight = paid(place(ayse, at("2026-11-13T21:30:00Z"), Map.of(dune, 1)));
+            // 23:59:59 in Istanbul on 13 November.
+            Order beforeMidnight = paid(place(mehmet, at("2026-11-13T20:59:59Z"), Map.of(madonna, 1)));
+            // 23:59 in Istanbul on 12 November, the day before the period.
+            paid(place(ayse, at("2026-11-12T20:59:00Z"), Map.of(dune, 4)));
+            // 00:00 in Istanbul on 15 November, the day after the period.
+            paid(place(ayse, at("2026-11-14T21:00:00Z"), Map.of(dune, 4)));
+            SalesPeriod period = new SalesPeriod(LocalDate.parse("2026-11-13"), LocalDate.parse("2026-11-14"));
 
-            Clock previousUtcDay = Clock.fixed(Instant.parse("2026-11-13T23:30:00Z"), java.time.ZoneOffset.UTC);
-            Order previousDay = place(ayse, previousUtcDay, Map.of(dune, 1));
-            previousDay.markPaid(previousUtcDay);
-            db.orders.save(previousDay);
+            SalesReportData report = db.orders.salesReport(period);
 
-            SalesReportData report = db.orders.salesReport(Instant.parse("2026-11-13T00:00:00Z"),
-                    Instant.parse("2026-11-15T00:00:00Z"));
-
-            assertThat(report.daily()).containsExactly(
-                    new SalesReportData.DailySales(java.time.LocalDate.parse("2026-11-13"),
-                            previousDay.total(), 1, 1),
-                    new SalesReportData.DailySales(java.time.LocalDate.parse("2026-11-14"),
-                            paid.total().plus(delivered.total()), 2, 3));
+            assertThat(report.dailyIn(period)).containsExactly(
+                    new SalesReportData.DailySales(LocalDate.parse("2026-11-13"), beforeMidnight.total(), 1, 1),
+                    new SalesReportData.DailySales(LocalDate.parse("2026-11-14"),
+                            paid.total().plus(delivered.total()).plus(afterMidnight.total()), 3, 4));
             assertThat(report.bestSelling()).extracting(SalesReportData.BookSales::bookId)
                     .containsExactly(dune.bookId(), madonna.bookId());
             assertThat(report.bestSelling()).extracting(SalesReportData.BookSales::unitsSold)
-                    .containsExactly(3L, 1L);
+                    .containsExactly(3L, 2L);
+            assertThat(report.bestSelling().get(0).revenue()).isEqualTo(Money.of("300"));
             assertThat(report.leastSelling()).extracting(SalesReportData.BookSales::bookId)
                     .containsExactly(madonna.bookId(), dune.bookId());
+        }
+
+        private Order paid(Order order) {
+            order.markPaid(TestClock.CLOCK);
+            return db.orders.save(order);
+        }
+
+        private Clock at(String instant) {
+            return Clock.fixed(Instant.parse(instant), ZoneOffset.UTC);
         }
 
         private Order place(Customer customer, Clock clock, Map<ProductSnapshot, Integer> lines) {
