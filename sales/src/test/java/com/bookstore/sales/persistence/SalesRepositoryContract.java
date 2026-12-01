@@ -225,6 +225,44 @@ abstract class SalesRepositoryContract {
                     .containsExactly(madonna.bookId(), dune.bookId());
         }
 
+        @Test
+        void salesRankingsHoldFiveBooksAndBreakTiesByRevenue() {
+            List<ProductSnapshot> books = new ArrayList<>();
+            for (int i = 1; i <= 6; i++) {
+                books.add(snapshotOf(db.catalog.book("Book " + i, String.valueOf(10 * i), 50)));
+            }
+            // Book 1 and Book 2 both sell two copies; Book 2 earns more. Book 6 sells most.
+            Map<Integer, Integer> copies = Map.of(0, 2, 1, 2, 2, 3, 3, 4, 4, 5, 5, 9);
+            copies.forEach((index, quantity) -> paid(place(ayse, TestClock.CLOCK, Map.of(books.get(index), quantity))));
+            SalesPeriod period = new SalesPeriod(LocalDate.parse("2026-11-14"), LocalDate.parse("2026-11-14"));
+
+            SalesReportData report = db.orders.salesReport(period);
+
+            assertThat(report.bestSelling()).extracting(SalesReportData.BookSales::title)
+                    .containsExactly("Book 6", "Book 5", "Book 4", "Book 3", "Book 2");
+            assertThat(report.leastSelling()).extracting(SalesReportData.BookSales::title)
+                    .containsExactly("Book 1", "Book 2", "Book 3", "Book 4", "Book 5");
+            assertThat(report.hourly()).singleElement().satisfies(hour -> {
+                assertThat(hour.hour()).isEqualTo(Instant.parse("2026-11-14T10:00:00Z"));
+                assertThat(hour.orderCount()).isEqualTo(6);
+                assertThat(hour.unitsSold()).isEqualTo(25);
+            });
+        }
+
+        @Test
+        void aPeriodWithoutSalesIsEmpty() {
+            paid(place(ayse, TestClock.CLOCK, Map.of(dune, 1)));
+            SalesPeriod period = new SalesPeriod(LocalDate.parse("2026-10-01"), LocalDate.parse("2026-10-31"));
+
+            SalesReportData report = db.orders.salesReport(period);
+
+            assertThat(report.hourly()).isEmpty();
+            assertThat(report.bestSelling()).isEmpty();
+            assertThat(report.leastSelling()).isEmpty();
+            assertThat(report.dailyIn(period)).hasSize(31)
+                    .allSatisfy(day -> assertThat(day.revenue()).isEqualTo(Money.ZERO));
+        }
+
         private Order paid(Order order) {
             order.markPaid(TestClock.CLOCK);
             return db.orders.save(order);
