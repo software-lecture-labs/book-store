@@ -16,6 +16,7 @@ public final class HttpStatus {
     public static final int PRECONDITION_FAILED = 412;
     public static final int UNSUPPORTED_MEDIA_TYPE = 415;
     public static final int UNPROCESSABLE_CONTENT = 422;
+    public static final int TOO_MANY_REQUESTS = 429;
     public static final int INTERNAL_SERVER_ERROR = 500;
 
     private HttpStatus() {
@@ -41,6 +42,7 @@ public final class HttpStatus {
             case PRECONDITION_FAILED -> "Precondition Failed";
             case UNSUPPORTED_MEDIA_TYPE -> "Unsupported Media Type";
             case UNPROCESSABLE_CONTENT -> "Unprocessable Content";
+            case TOO_MANY_REQUESTS -> "Too Many Requests";
             case INTERNAL_SERVER_ERROR -> "Internal Server Error";
             default -> "HTTP " + status;
         };

@@ -6,6 +6,7 @@ import com.bookstore.shared.kernel.error.AccessDeniedException;
 import com.bookstore.shared.kernel.error.ConflictException;
 import com.bookstore.shared.kernel.error.NotFoundException;
 import com.bookstore.shared.kernel.error.RuleViolationException;
+import com.bookstore.shared.kernel.error.TooManyAttemptsException;
 import com.bookstore.shared.kernel.error.ValidationException;
 
 import java.util.List;
@@ -23,6 +24,8 @@ class ProblemMapperTest {
         assertThat(mapper.toProblem(new ConflictException("email.taken", "taken")).status()).isEqualTo(409);
         assertThat(mapper.toProblem(new RuleViolationException("order.empty-cart", "empty")).status()).isEqualTo(422);
         assertThat(mapper.toProblem(new AccessDeniedException("not yours")).status()).isEqualTo(403);
+        assertThat(mapper.toProblem(new TooManyAttemptsException("coupon.too-many-attempts", "wait")).status())
+                .isEqualTo(429);
     }
 
     @Test

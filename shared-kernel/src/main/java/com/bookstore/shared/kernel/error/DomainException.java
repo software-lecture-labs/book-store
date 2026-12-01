@@ -32,7 +32,10 @@ public abstract class DomainException extends RuntimeException {
         RULE_VIOLATION,
 
         /** The caller may not do this to a record that does exist (HTTP 403). */
-        FORBIDDEN
+        FORBIDDEN,
+
+        /** The caller tried too often in a short time and has to wait (HTTP 429). */
+        TOO_MANY_ATTEMPTS
     }
 
     private final Kind kind;
