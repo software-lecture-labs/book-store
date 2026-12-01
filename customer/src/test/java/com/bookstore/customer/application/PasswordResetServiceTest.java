@@ -4,15 +4,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.bookstore.customer.domain.PasswordReset;
+import com.bookstore.customer.domain.PasswordResetRepository;
 import com.bookstore.customer.domain.PasswordResetRequested;
 import com.bookstore.customer.persistence.InMemoryPasswordResetRepository;
 import com.bookstore.shared.kernel.error.RuleViolationException;
 import com.bookstore.shared.kernel.error.ValidationException;
 import com.bookstore.shared.kernel.identity.CustomerId;
+import com.bookstore.shared.kernel.task.BackgroundTasks;
 import com.bookstore.shared.kernel.testing.RecordingNotifier;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -24,7 +29,8 @@ class PasswordResetServiceTest {
     private final PasswordResetService service = serviceAt(CustomerShop.CLOCK);
 
     private PasswordResetService serviceAt(Clock clock) {
-        return new PasswordResetService(shop.customers, resets, shop.passwordHasher, notifier, shop.transactions, clock);
+        return new PasswordResetService(shop.customers, resets, shop.passwordHasher, notifier, shop.transactions,
+                BackgroundTasks.inline(), clock);
     }
 
     private String requestToken(String email) {
@@ -98,5 +104,84 @@ class PasswordResetServiceTest {
                 .isInstanceOf(RuleViolationException.class);
         assertThatThrownBy(() -> service.resetPassword(null, "yeniSifre1")).isInstanceOf(RuleViolationException.class);
         service.resetPassword(token, "yeniSifre1");
+    }
+
+    @Test
+    void theRequestIsAnsweredBeforeTheAddressIsEvenLookedUp() {
+        shop.customer("ayse@example.com");
+        List<Runnable> handedOff = new ArrayList<>();
+        PasswordResetService later = new PasswordResetService(shop.customers, resets, shop.passwordHasher, notifier,
+                shop.transactions, handedOff::add, CustomerShop.CLOCK);
+
+        later.requestReset("ayse@example.com");
+        later.requestReset("nobody@example.com");
+
+        assertThat(handedOff).hasSize(2);
+        assertThat(notifier.events()).isEmpty();
+        handedOff.forEach(Runnable::run);
+        assertThat(notifier.events()).singleElement().isInstanceOf(PasswordResetRequested.class);
+    }
+
+    @Test
+    void aCustomerGetsNoMoreThanThreeOpenLinks() {
+        CustomerId ayse = shop.customer("ayse@example.com");
+
+        for (int i = 0; i < 5; i++) {
+            service.requestReset("ayse@example.com");
+        }
+
+        assertThat(notifier.events()).hasSize(PasswordReset.MAX_OPEN);
+        assertThat(resets.countFor(ayse)).isEqualTo(PasswordReset.MAX_OPEN);
+    }
+
+    @Test
+    void expiredLinksAreRemovedAndMakeRoomForNewOnes() {
+        CustomerId ayse = shop.customer("ayse@example.com");
+        for (int i = 0; i < PasswordReset.MAX_OPEN; i++) {
+            service.requestReset("ayse@example.com");
+        }
+
+        serviceAt(Clock.offset(CustomerShop.CLOCK, PasswordReset.VALIDITY)).requestReset("ayse@example.com");
+
+        assertThat(resets.countFor(ayse)).isEqualTo(1);
+        assertThat(notifier.events()).hasSize(PasswordReset.MAX_OPEN + 1);
+    }
+
+    @Test
+    void ofTwoRequestsWithTheSameLinkOnlyOneChangesThePassword() {
+        shop.customer("ayse@example.com");
+        String token = requestToken("ayse@example.com");
+        // The second request read the reset before the first one removed it.
+        PasswordReset seenBeforehand = resets.findByTokenHash(PasswordReset.hashOf(token)).orElseThrow();
+        PasswordResetRepository lateReader = new InMemoryPasswordResetRepository() {
+            @Override
+            public Optional<PasswordReset> findByTokenHash(String tokenHash) {
+                return Optional.of(seenBeforehand);
+            }
+
+            @Override
+            public boolean remove(String tokenHash) {
+                return resets.remove(tokenHash);
+            }
+        };
+        PasswordResetService second = new PasswordResetService(shop.customers, lateReader, shop.passwordHasher,
+                notifier, shop.transactions, BackgroundTasks.inline(), CustomerShop.CLOCK);
+
+        service.resetPassword(token, "yeniSifre1");
+
+        assertThatThrownBy(() -> second.resetPassword(token, "saldirgan99"))
+                .isInstanceOfSatisfying(RuleViolationException.class,
+                        e -> assertThat(e.code()).isEqualTo(PasswordReset.INVALID));
+        assertThat(shop.accounts.authenticate("ayse@example.com", "yeniSifre1")).isPresent();
+    }
+
+    @Test
+    void aResetEndsTheSessionsSignedInWithTheOldPassword() {
+        CustomerId ayse = shop.customer("ayse@example.com");
+        String before = shop.accounts.sessionStamp(ayse).orElseThrow();
+
+        service.resetPassword(requestToken("ayse@example.com"), "yeniSifre1");
+
+        assertThat(shop.accounts.sessionStamp(ayse)).isPresent().get().isNotEqualTo(before);
     }
 }

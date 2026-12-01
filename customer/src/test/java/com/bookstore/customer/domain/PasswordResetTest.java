@@ -28,10 +28,10 @@ class PasswordResetTest {
     }
 
     @Test
-    void canBeUsedOnceBeforeItExpires() {
-        reset.use(Clock.offset(CLOCK, Duration.ofMinutes(29)));
+    void canBeUsedUntilItExpires() {
+        reset.requireUnexpired(Clock.offset(CLOCK, Duration.ofMinutes(29)));
 
-        assertThatThrownBy(() -> reset.use(CLOCK))
+        assertThatThrownBy(() -> reset.requireUnexpired(Clock.offset(CLOCK, Duration.ofMinutes(30))))
                 .isInstanceOfSatisfying(RuleViolationException.class,
                         e -> assertThat(e.code()).isEqualTo(PasswordReset.INVALID));
     }
@@ -40,7 +40,7 @@ class PasswordResetTest {
     void anExpiredResetIsRefused() {
         PasswordReset stored = PasswordReset.reconstitute(reset.tokenHash(), reset.customerId(), reset.expiresAt());
 
-        assertThatThrownBy(() -> stored.use(Clock.offset(CLOCK, PasswordReset.VALIDITY)))
+        assertThatThrownBy(() -> stored.requireUnexpired(Clock.offset(CLOCK, PasswordReset.VALIDITY)))
                 .isInstanceOf(RuleViolationException.class);
     }
 

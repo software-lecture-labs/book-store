@@ -52,6 +52,17 @@ public interface AccountFacade {
     boolean isActive(CustomerId customerId);
 
     /**
+     * Returns a short fingerprint of the account's current password, for the security layer to keep
+     * in a session at sign-in and compare on every later request: when the password changes (with
+     * the old password or a reset link), the fingerprint changes and every session signed in before
+     * ends, as OWASP recommends. The fingerprint does not reveal the password or its hash.
+     *
+     * @param customerId the account
+     * @return the fingerprint, or empty if the account does not exist or is switched off
+     */
+    Optional<String> sessionStamp(CustomerId customerId);
+
+    /**
      * Returns a customer's profile.
      *
      * @param customerId the customer

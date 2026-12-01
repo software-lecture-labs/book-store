@@ -48,6 +48,21 @@ public class JdbcPasswordResetRepository implements PasswordResetRepository {
     }
 
     @Override
+    public boolean remove(String tokenHash) {
+        return jdbc.update("DELETE FROM password_resets WHERE token_hash = ?", tokenHash) == 1;
+    }
+
+    @Override
+    public int countFor(CustomerId customerId) {
+        return (int) jdbc.queryForLong("SELECT COUNT(*) FROM password_resets WHERE user_id = ?", customerId);
+    }
+
+    @Override
+    public void removeExpired(Instant now) {
+        jdbc.update("DELETE FROM password_resets WHERE expires_at <= ?", now);
+    }
+
+    @Override
     public void removeAllFor(CustomerId customerId) {
         jdbc.update("DELETE FROM password_resets WHERE user_id = ?", customerId);
     }

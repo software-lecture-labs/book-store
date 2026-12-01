@@ -18,12 +18,17 @@ import java.util.HexFormat;
  *
  * <p>The customer receives a random token; only its SHA-256 hash is stored, so a copy of the
  * database cannot be used to take over accounts. A reset is valid for {@link #VALIDITY} and can be
- * used once.
+ * used once: the stored row is the permission, and using it removes the row in the same transaction
+ * that changes the password ({@link PasswordResetRepository#remove}), so of two requests with the same
+ * token only one can win. A customer has at most {@link #MAX_OPEN} unexpired resets at a time.
  */
 public final class PasswordReset {
 
     /** How long a reset link can be used. */
     public static final Duration VALIDITY = Duration.ofMinutes(30);
+
+    /** How many unexpired resets a customer may have; further requests send no new link. */
+    public static final int MAX_OPEN = 3;
 
     /** Error code for an unknown, expired or already used reset link. */
     public static final String INVALID = "password-reset.invalid";
@@ -31,7 +36,6 @@ public final class PasswordReset {
     private final String tokenHash;
     private final CustomerId customerId;
     private final Instant expiresAt;
-    private boolean used;
 
     private PasswordReset(String tokenHash, CustomerId customerId, Instant expiresAt) {
         this.tokenHash = Guard.requireText(tokenHash, "tokenHash", 64);
@@ -80,16 +84,16 @@ public final class PasswordReset {
     }
 
     /**
-     * Uses the reset to choose a new password.
+     * Checks that the reset can still be used to choose a new password. Whether it was used already
+     * is the repository's to say: a used reset is no longer stored.
      *
      * @param clock the clock giving the current time
-     * @throws RuleViolationException if it has expired or was already used
+     * @throws RuleViolationException if it has expired
      */
-    public void use(Clock clock) {
-        if (used || !Instant.now(clock).isBefore(expiresAt)) {
+    public void requireUnexpired(Clock clock) {
+        if (!Instant.now(clock).isBefore(expiresAt)) {
             throw invalid();
         }
-        used = true;
     }
 
     /** @return the error for a reset link that cannot be used */

@@ -53,6 +53,7 @@ import com.bookstore.shared.jdbc.JdbcTransactionRunner;
 import com.bookstore.shared.jdbc.ModuleMigrations;
 import com.bookstore.shared.kernel.event.InProcessEventPublisher;
 import com.bookstore.shared.kernel.event.Notifier;
+import com.bookstore.shared.kernel.task.BackgroundTasks;
 
 import java.nio.file.Path;
 import java.time.Clock;
@@ -127,7 +128,7 @@ public final class BookstoreModule {
         this.favorites = new FavoriteService(new JdbcFavoriteRepository(jdbc), new CatalogBookAdapter(stock),
                 transactions, adapters.clock());
         this.passwordResets = new PasswordResetService(customerRepository, new JdbcPasswordResetRepository(jdbc),
-                adapters.passwordHasher(), adapters.notifier(), transactions, adapters.clock());
+                adapters.passwordHasher(), adapters.notifier(), transactions, BackgroundTasks.inline(), adapters.clock());
 
         // sales
         JdbcCartRepository cartRepository = new JdbcCartRepository(jdbc);

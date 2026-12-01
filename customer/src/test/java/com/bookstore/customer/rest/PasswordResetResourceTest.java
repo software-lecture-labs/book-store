@@ -7,6 +7,7 @@ import com.bookstore.customer.application.PasswordResetService;
 import com.bookstore.customer.domain.PasswordReset;
 import com.bookstore.customer.domain.PasswordResetRequested;
 import com.bookstore.customer.persistence.InMemoryPasswordResetRepository;
+import com.bookstore.shared.kernel.task.BackgroundTasks;
 import com.bookstore.shared.kernel.testing.RecordingNotifier;
 import com.bookstore.shared.web.HttpTestClient;
 import com.bookstore.shared.web.RestTestServer;
@@ -20,7 +21,8 @@ class PasswordResetResourceTest {
     private final CustomerShop shop = new CustomerShop();
     private final RecordingNotifier notifier = new RecordingNotifier();
     private final PasswordResetService resets = new PasswordResetService(shop.customers,
-            new InMemoryPasswordResetRepository(), shop.passwordHasher, notifier, shop.transactions, CustomerShop.CLOCK);
+            new InMemoryPasswordResetRepository(), shop.passwordHasher, notifier, shop.transactions,
+            BackgroundTasks.inline(), CustomerShop.CLOCK);
     private final RestTestServer server = RestTestServer.start(new AccountAuthenticator(shop.accounts),
             new PasswordResetResource(resets), new AccountResource(shop.accounts));
     private final HttpTestClient visitor = server.client();
