@@ -70,7 +70,7 @@ graph TD
 | `shared-jdbc` | İş modüllerinin `persistence` paketlerinin kullandığı teknik JDBC araç seti *(ADR-0018)* | `JdbcExecutor`, `JdbcTransactionRunner`, `RecordRowMapper`, `ModuleMigrations` |
 | `shared-web` | İş modüllerinin `rest` paketlerinin kullandığı, elle yazılmış HTTP sınırı *(ADR-0019)*; Faz 6'da JAX-RS'e devredilir | `HttpApi`, `Routes`, `WebRequest`, `Json`, `RequestValidator`, `ProblemMapper`, `Caller` |
 | `catalog` | Satılan kitaplar, stokları ve puan özetleri | `Book`, `Author`, `Category`, `Isbn`, `Stock`, `RatingSummary`; api: `StockFacade`, `RatingFacade`, `BookOffer` |
-| `customer` | Kayıtlı kullanıcılar, roller, adres defteri | `Customer`, `Email`, `PersonName`, `SavedAddress`, `PasswordPolicy`; api: `CustomerDirectory` |
+| `customer` | Kayıtlı kullanıcılar, roller, adres defteri, favori kitaplar | `Customer`, `Email`, `PersonName`, `SavedAddress`, `PasswordPolicy`, `FavoritePolicy`; port: `BookCatalog` *(adaptörü `app`'te, ADR-0025)*; api: `CustomerDirectory`, `FavoriteFacade` |
 | `sales` | Sepet, sipariş verme, ödeme, sipariş durumları | `Cart`, `Order`, `OrderStatus`, `OrderNumber`, `ProductSnapshot`, `ShippingPolicy`; api: `PurchaseHistory` |
 | `review` | Yorum, puanlama ve puan dağılımı | `Review`, `Rating`, `RatingDistribution` |
 | `app` | Giriş noktası: nesneleri bağlar, migration'ları çalıştırır, arayüzü sunar | `BookstoreModule` *(elle yazılmış composition root)*; Faz 6'da `BookstoreWiring`, `BookstoreStartup` |

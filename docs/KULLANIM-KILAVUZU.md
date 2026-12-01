@@ -117,6 +117,15 @@ Düğmeye iki kez basmak ya da bağlantı koptuktan sonra tekrar denemek ikinci 
 
 Geçmiş siparişleriniz en yenisi üstte listelenir. Birine tıklayınca kitaplar, tutarlar, teslimat adresi, ödeme yöntemi ve **durum** görünür; sipariş kargoya verildiyse **kargo firması** ve **takip numarası** da. Siparişin durumunu yönetici ilerletir: **Oluşturuldu → Ödendi → Kargoda → Teslim edildi**, ya da **İptal edildi**.
 
+### Favorilerim
+
+Giriş yaptıktan sonra katalogdaki her kitabın ve kitap sayfasının üzerinde **Favorilere ekle** düğmesi görünür. Eklenen kitabın düğmesi **Favorilerden çıkar** olur.
+
+- Üst menüdeki **Favorilerim** sayfası favori kitaplarınızı en son eklenen üstte, 12'şerli sayfalar hâlinde gösterir.
+- Satıştan kaldırılan bir kitap listede *"Bu kitap artık satışta değil"* diye kalır; **Favorilerden çıkar** ile silebilirsiniz.
+- Favorilerinizde en çok **100** kitap tutabilirsiniz. Liste doluysa yenisini eklemek için önce birini çıkarın.
+- Düğmeye iki kez basmak bir şeyi bozmaz: kitap listede bir kez durur.
+
 ### Hesabım
 
 - **Bilgilerim:** ad, soyad, e-posta.
