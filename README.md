@@ -102,4 +102,4 @@ Uçların listesi her modülün `rest` paketindeki `…Resource` sınıflarını
 
 ## Geliştirme akışı
 
-Değişiklikler doğrudan `main` dalına gönderilir *([ADR-0017](docs/adr/ADR-0017.md))*; `main`'e giden her commit'te `./mvnw verify` geçer. Yayınlar `main` üzerinde `v2026.11.1` biçiminde etiketlenir.
+Değişiklikler kısa ömürlü dallardan Pull Request ile `main`'e girer *([ADR-0024](docs/adr/ADR-0024.md), [ADR-0017](docs/adr/ADR-0017.md)'nin 1. maddesinin yerini alır)*; her commit'te `./mvnw verify` geçer. Yayınlar `main` üzerinde `v2026.11.1` biçiminde etiketlenir.

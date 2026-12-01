@@ -30,13 +30,14 @@ ADR-0003 ile ADR-0010 arası, ders notlarındaki aynı numaralı ADR'lerin konul
 | [0014](ADR-0014.md) | Sipariş Öncesi Sepet Kontrolü | 10 | Kabul edildi |
 | [0015](ADR-0015.md) | İyimser Kilitleme | 12, 14 | Kabul edildi |
 | [0016](ADR-0016.md) | Türkçe Duyarsız Arama İçin Normalleştirilmiş Anahtarlar | 4, 12 | Kabul edildi |
-| [0017](ADR-0017.md) | Doğrudan main Üzerinde Çalışma | 1, 2 | Kabul edildi |
+| [0017](ADR-0017.md) | Doğrudan main Üzerinde Çalışma | 1, 2 | 1. madde değişti (0024) |
 | [0018](ADR-0018.md) | Paylaşılan JDBC Modülü ve Modül Başına Migration Geçmişi | 9, 12 | Kabul edildi |
 | [0019](ADR-0019.md) | Paylaşılan Web Modülü ve Elle Yazılmış HTTP Sınırı | 13 | Kabul edildi |
 | [0020](ADR-0020.md) | Kimlik Doğrulama, Oturum ve Misafir Sepeti | — | Kabul edildi |
 | [0021](ADR-0021.md) | Yönetim API'si ve Kapak Görselleri | — | Kabul edildi |
 | [0022](ADR-0022.md) | Sağlamlaştırma: CI, İzlenebilirlik, Tekrar ve Eşzamanlılık | — | Kabul edildi |
 | [0023](ADR-0023.md) | JPA ile İkinci Persistence Uygulaması | — | Kabul edildi |
+| [0024](ADR-0024.md) | Pull Request ile Çalışma ve Migration Sırası | 1, 2 | Önerildi |
 
 ## Eski karar numaraları
 

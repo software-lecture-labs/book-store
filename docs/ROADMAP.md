@@ -1,6 +1,6 @@
 # Yol Haritası
 
-Fazlar, ders notlarının *([java-study-notes](https://github.com/software-lecture-labs/java-study-notes), Bölüm 01–14)* sırasını izler: önce iş nesneleri ve kurallar, sonra modül sınırları, servisler, olaylar, kalıcılık, HTTP sınırı ve en son uygulama sunucusu. Değişiklikler doğrudan `main`'e gönderilir; her faz ya da faz adımı kendi commit'indedir *(ADR-0017)*. Her commit'te `./mvnw verify` Docker olmadan geçer.
+Fazlar, ders notlarının *([java-study-notes](https://github.com/software-lecture-labs/java-study-notes), Bölüm 01–14)* sırasını izler: önce iş nesneleri ve kurallar, sonra modül sınırları, servisler, olaylar, kalıcılık, HTTP sınırı ve en son uygulama sunucusu. Değişiklikler Pull Request ile `main`'e girer *(ADR-0024)*; her faz ya da faz adımı kendi commit'indedir *(ADR-0017)*. Her commit'te `./mvnw verify` Docker olmadan geçer.
 
 Hangi konunun hangi fazda işlendiği [CURRICULUM-MAP.md](CURRICULUM-MAP.md) içindedir.
 
