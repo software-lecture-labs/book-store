@@ -1,5 +1,6 @@
 package com.bookstore.app;
 
+import com.bookstore.catalog.domain.FileStorage;
 import com.bookstore.customer.api.AccountFacade;
 import com.bookstore.customer.domain.PasswordHasher;
 import com.bookstore.shared.jdbc.ModuleMigrations;
@@ -30,6 +31,7 @@ public class BookstoreStartup {
     private final AccountFacade accounts;
     private final PasswordHasher hasher;
     private final Clock clock;
+    private final FileStorage files;
     private final boolean demoData;
     private volatile boolean started;
 
@@ -40,21 +42,24 @@ public class BookstoreStartup {
      * @param accounts   the account use cases, for the demo customer
      * @param hasher     the password hasher, for the demo administrator
      * @param clock      the clock
+     * @param files      the file storage, for the demo covers
      * @param demoData   whether to load the demo data
      */
     @Inject
     public BookstoreStartup(DataSource dataSource, AccountFacade accounts, PasswordHasher hasher, Clock clock,
+                            FileStorage files,
                             @ConfigProperty(name = "bookstore.demo-data", defaultValue = "false") boolean demoData) {
         this.dataSource = dataSource;
         this.accounts = accounts;
         this.hasher = hasher;
         this.clock = clock;
+        this.files = files;
         this.demoData = demoData;
     }
 
     /** For the CDI container's client proxy only; never called by the application. */
     protected BookstoreStartup() {
-        this(null, null, null, null, false);
+        this(null, null, null, null, null, false);
     }
 
     /** @return whether the migrations and the demo data are done; the readiness check asks (ADR-0022) */
@@ -71,7 +76,7 @@ public class BookstoreStartup {
         int applied = ModuleMigrations.migrate(dataSource, ModuleMigrations.ALL);
         LOG.log(Level.INFO, "Book Store started; {0} migrations applied", applied);
         if (demoData) {
-            DemoData.load(dataSource, accounts, hasher, clock);
+            DemoData.load(dataSource, accounts, hasher, clock, files);
             LOG.log(Level.INFO, "Demo data ready; sign in as {0} or {1} with the password {2}",
                     DemoData.CUSTOMER_EMAIL, DemoData.ADMIN_EMAIL, DemoData.PASSWORD);
         }

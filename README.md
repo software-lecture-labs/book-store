@@ -74,7 +74,7 @@ Sonra sunucuyu başlatın. Maven, Payara Micro'yu indirip WAR'ı onunla açar:
 ./mvnw -pl app -Ppayara package exec:exec
 ```
 
-Mağaza `http://localhost:8080/` adresinde açılır; API `http://localhost:8080/api/v1` adresindedir. Sunucu, Payara'nın Türkçe yerel ayardaki bir hatası yüzünden İngilizce yerel ayarla *(`-Duser.language=en`)* başlatılır; profil bunu kendisi yapar. Veritabanı belirtilmezse bellek içi bir H2 veritabanı kullanılır ve demo verisi yüklenir: 8 kitap, bir müşteri (`ayse@bookstore.local`) ve bir yönetici (`admin@bookstore.local`). İkisinin parolası `kitap2026`. Sunucu durunca veriler silinir.
+Mağaza `http://localhost:8080/` adresinde açılır; API `http://localhost:8080/api/v1` adresindedir. Sunucu, Payara'nın Türkçe yerel ayardaki bir hatası yüzünden İngilizce yerel ayarla *(`-Duser.language=en`)* başlatılır; profil bunu kendisi yapar. Veritabanı belirtilmezse bellek içi bir H2 veritabanı kullanılır ve demo verisi yüklenir: 8 kitap *(kapakları projeye özel basit çizimlerdir)*, bir müşteri (`ayse@bookstore.local`) ve bir yönetici (`admin@bookstore.local`). İkisinin parolası `kitap2026`. Sunucu durunca veriler silinir.
 
 Örnek istekler:
 
