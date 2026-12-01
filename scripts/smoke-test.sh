@@ -87,6 +87,15 @@ expect 201 "sending the same order again is answered"
 [[ "$(field orderNumber)" == "$order" ]] || fail "the repeat gets the same order, not a second one"
 pass "the repeat gets the same order, not a second one"
 
+call POST "/cart/items" -b "$JAR" -H "$JSON" -H "$WEB" -d "{\"bookId\":$book,\"quantity\":1}"
+expect 200 "the customer fills the cart again"
+call POST "/orders" -b "$JAR" -H "$JSON" -H "$WEB" -d "$order_body"
+expect 201 "the customer places a second order"
+second=$(field orderNumber)
+call POST "/orders/$second/cancel" -b "$JAR" -H "$JSON" -H "$WEB"
+expect 200 "the customer cancels the second order before it ships"
+[[ "$(field status)" == "CANCELLED" ]] || fail "the second order is cancelled"
+
 call PUT "/admin/orders/$order/status" -b "$JAR" -H "$JSON" -H "$WEB" -d '{"status":"SHIPPED"}'
 expect 403 "a customer cannot move an order"
 call PUT "/admin/orders/$order/status" -u "$ADMIN" -H "$JSON" -d '{"status":"SHIPPED"}'
