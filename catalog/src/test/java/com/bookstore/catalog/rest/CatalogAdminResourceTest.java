@@ -132,7 +132,8 @@ class CatalogAdminResourceTest {
         assertThat(admin.get("/api/v1/admin/authors").json().findValuesAsText("name"))
                 .contains("Orhan Pamuk", "Sabahattin Ali");
         assertThat(anonymous.get("/api/v1/authors").json().findValuesAsText("name"))
-                .contains("Orhan Pamuk", "Sabahattin Ali");
+                .as("the public filter leaves out an author without a book on sale")
+                .doesNotContain("Orhan Pamuk");
         assertThat(admin.put("/api/v1/admin/authors/" + orhan, "{\"name\": \"O. Pamuk\"}").json().get("name").asText())
                 .isEqualTo("O. Pamuk");
         assertThat(admin.delete("/api/v1/admin/authors/" + orhan).status()).isEqualTo(204);

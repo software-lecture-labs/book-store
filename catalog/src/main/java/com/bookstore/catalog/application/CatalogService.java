@@ -105,7 +105,11 @@ public class CatalogService implements CatalogFacade {
 
     @Override
     public List<AuthorSummary> authors() {
-        return authors.findAll().stream().map(CatalogMapper::authorSummaryOf).toList();
+        Set<AuthorId> selling = books.authorIdsOfBooksOnSale();
+        return authors.findAll().stream()
+                .filter(author -> selling.contains(author.id()))
+                .map(CatalogMapper::authorSummaryOf)
+                .toList();
     }
 
     /** Covers of books off sale are served too: the administrator's pages show them. */

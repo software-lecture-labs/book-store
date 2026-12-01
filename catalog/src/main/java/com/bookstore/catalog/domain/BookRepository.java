@@ -8,6 +8,7 @@ import com.bookstore.shared.kernel.specification.Specification;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Stores and finds books.
@@ -55,6 +56,14 @@ public interface BookRepository {
      * @return {@code true} if the author has books
      */
     boolean existsByAuthorId(AuthorId authorId);
+
+    /**
+     * Returns the authors of the books that are sold, for the catalog's author filter (SRC-5).
+     * Authors whose books are all deactivated are left out.
+     *
+     * @return the authors' ids
+     */
+    Set<AuthorId> authorIdsOfBooksOnSale();
 
     /**
      * Tells whether any book, active or not, is in the category.

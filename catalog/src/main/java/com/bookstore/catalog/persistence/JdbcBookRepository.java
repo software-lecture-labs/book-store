@@ -32,6 +32,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -111,6 +112,12 @@ public class JdbcBookRepository implements BookRepository {
     @Override
     public boolean existsByAuthorId(AuthorId authorId) {
         return jdbc.exists("SELECT 1 FROM book_authors WHERE author_id = ? LIMIT 1", authorId);
+    }
+
+    @Override
+    public Set<AuthorId> authorIdsOfBooksOnSale() {
+        return Set.copyOf(jdbc.query("SELECT DISTINCT ba.author_id FROM book_authors ba "
+                + "JOIN books b ON b.id = ba.book_id WHERE b.active", row -> AuthorId.of(row.getLong(1))));
     }
 
     @Override

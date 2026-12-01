@@ -137,7 +137,12 @@ class CatalogServiceTest {
     }
 
     @Test
-    void authorsAreSortedForCatalogSearch() {
+    void theAuthorFilterOffersOnlyAuthorsWithABookOnSaleSortedByName() {
+        shop.author("Author Without Books");
+        Book retired = shop.book("Out of Print", "80", 1, shop.novels, shop.author("Retired Author"));
+        retired.deactivate();
+        shop.books.save(retired);
+
         assertThat(shop.catalog.authors()).extracting(AuthorSummary::name)
                 .containsExactly("Carl Sagan", "Nazım Hikmet", "Sabahattin Ali");
     }

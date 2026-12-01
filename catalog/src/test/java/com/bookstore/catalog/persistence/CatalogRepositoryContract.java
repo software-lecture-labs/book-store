@@ -217,6 +217,22 @@ abstract class CatalogRepositoryContract {
             assertThat(db.books.existsByCategoryId(book.category().id())).isTrue();
             assertThat(db.books.existsByCategoryId(db.rootCategory("Empty").id())).isFalse();
         }
+
+        @Test
+        void knowsTheAuthorsOfBooksOnSale() {
+            Author herbert = db.author("Frank Herbert");
+            Author anderson = db.author("Kevin J. Anderson");
+            Author retired = db.author("Retired Author");
+            db.author("Author Without Books");
+            db.books.save(db.bookBuilder("Dune", "100", 5).author(herbert).build());
+            db.books.save(db.bookBuilder("Dune: House Atreides", "120", 5).author(herbert).author(anderson).build());
+            db.books.save(db.bookBuilder("Out of Print", "80", 0).author(retired).active(false).build());
+
+            Set<AuthorId> selling = db.books.authorIdsOfBooksOnSale();
+
+            assertThat(selling).contains(herbert.id(), anderson.id()).doesNotContain(retired.id());
+            assertThat(db.books.authorIdsOfBooksOnSale()).hasSize(selling.size());
+        }
     }
 
     /**

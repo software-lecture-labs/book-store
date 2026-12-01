@@ -42,7 +42,8 @@ public interface CatalogFacade {
     List<CategoryNode> categoryTree();
 
     /**
-     * Returns the authors available as catalog search filters.
+     * Returns the authors offered as a catalog search filter (SRC-5): those with at least one book
+     * on sale, so that choosing one never finds nothing.
      *
      * @return the authors, sorted by name
      */

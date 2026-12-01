@@ -12,7 +12,10 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 
-/** {@code GET /api/v1/authors}: authors available as catalog search filters. */
+/**
+ * {@code GET /api/v1/authors}: the authors of the books on sale, for the catalog's author filter
+ * (SRC-5). Open to visitors, like the catalog itself.
+ */
 @Path("authors")
 @Produces(MediaType.APPLICATION_JSON)
 @ApplicationScoped
@@ -35,7 +38,7 @@ public class AuthorResource {
         this(null);
     }
 
-    /** @return authors sorted by name */
+    /** @return the authors with a book on sale, sorted by name */
     @GET
     public List<AuthorSummary> list() {
         return catalog.authors();
