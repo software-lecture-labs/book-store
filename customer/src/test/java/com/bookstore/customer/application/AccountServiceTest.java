@@ -155,6 +155,21 @@ class AccountServiceTest {
     }
 
     @Test
+    void theSessionStampChangesWithThePasswordAndIsGoneForASwitchedOffAccount() {
+        CustomerId id = shop.customer("ayse@example.com");
+        String before = shop.accounts.sessionStamp(id).orElseThrow();
+        assertThat(before).hasSize(32).doesNotContain(shop.customers.findById(id).orElseThrow().passwordHash());
+        assertThat(shop.accounts.sessionStamp(id)).contains(before);
+
+        shop.accounts.changePassword(id, CustomerShop.PASSWORD, "yeniSifre1");
+        assertThat(shop.accounts.sessionStamp(id)).isPresent().get().isNotEqualTo(before);
+
+        shop.admin.setActive(id, false);
+        assertThat(shop.accounts.sessionStamp(id)).isEmpty();
+        assertThat(shop.accounts.sessionStamp(CustomerId.of(999))).isEmpty();
+    }
+
+    @Test
     void unknownCustomerIsReported() {
         assertThatThrownBy(() -> shop.accounts.profile(CustomerId.of(999))).isInstanceOf(NotFoundException.class);
     }

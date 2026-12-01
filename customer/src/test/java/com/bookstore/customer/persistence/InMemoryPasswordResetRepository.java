@@ -4,6 +4,7 @@ import com.bookstore.customer.domain.PasswordReset;
 import com.bookstore.customer.domain.PasswordResetRepository;
 import com.bookstore.shared.kernel.identity.CustomerId;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -22,6 +23,21 @@ public class InMemoryPasswordResetRepository implements PasswordResetRepository 
     public Optional<PasswordReset> findByTokenHash(String tokenHash) {
         return Optional.ofNullable(resets.get(tokenHash))
                 .map(r -> PasswordReset.reconstitute(r.tokenHash(), r.customerId(), r.expiresAt()));
+    }
+
+    @Override
+    public boolean remove(String tokenHash) {
+        return resets.remove(tokenHash) != null;
+    }
+
+    @Override
+    public int countFor(CustomerId customerId) {
+        return (int) resets.values().stream().filter(reset -> reset.customerId().equals(customerId)).count();
+    }
+
+    @Override
+    public void removeExpired(Instant now) {
+        resets.values().removeIf(reset -> !reset.expiresAt().isAfter(now));
     }
 
     @Override

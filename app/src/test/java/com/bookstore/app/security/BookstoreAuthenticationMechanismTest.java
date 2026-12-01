@@ -78,7 +78,7 @@ class BookstoreAuthenticationMechanismTest {
         assertThat(run()).isEqualTo(AuthenticationStatus.SUCCESS);
         assertThat(http.sessionIdChanges).isEqualTo(1);
         assertThat(http.sessionAttributes.get(SessionCaller.ATTRIBUTE))
-                .isEqualTo(new SessionCaller(Long.toString(ayse.value()), Set.of("CUSTOMER")));
+                .isEqualTo(sessionOf(ayse));
     }
 
     @Test
@@ -93,7 +93,7 @@ class BookstoreAuthenticationMechanismTest {
     @Test
     void theSessionIdentifiesTheCallerOfLaterRequests() {
         http.hasSession = true;
-        http.sessionAttributes.put(SessionCaller.ATTRIBUTE, new SessionCaller(Long.toString(ayse.value()), Set.of("CUSTOMER")));
+        http.sessionAttributes.put(SessionCaller.ATTRIBUTE, sessionOf(ayse));
 
         assertThat(run()).isEqualTo(AuthenticationStatus.SUCCESS);
         assertThat(http.signedInAs).isEqualTo(Long.toString(ayse.value()));
@@ -103,12 +103,28 @@ class BookstoreAuthenticationMechanismTest {
     @Test
     void theSessionOfAnAccountThatWasSwitchedOffEnds() {
         http.hasSession = true;
-        http.sessionAttributes.put(SessionCaller.ATTRIBUTE, new SessionCaller(Long.toString(ayse.value()), Set.of("CUSTOMER")));
+        http.sessionAttributes.put(SessionCaller.ATTRIBUTE, sessionOf(ayse));
         shop.admin.setActive(ayse, false);
 
         assertThat(run()).isEqualTo(AuthenticationStatus.NOT_DONE);
         assertThat(http.invalidated).isTrue();
         assertThat(http.signedInAs).isNull();
+    }
+
+    @Test
+    void aNewPasswordEndsTheSessionsSignedInWithTheOldOne() {
+        http.hasSession = true;
+        http.sessionAttributes.put(SessionCaller.ATTRIBUTE, sessionOf(ayse));
+        shop.accounts.changePassword(ayse, CustomerShop.PASSWORD, "yeniSifre1");
+
+        assertThat(run()).isEqualTo(AuthenticationStatus.NOT_DONE);
+        assertThat(http.invalidated).isTrue();
+        assertThat(http.signedInAs).isNull();
+    }
+
+    private SessionCaller sessionOf(CustomerId customer) {
+        return new SessionCaller(Long.toString(customer.value()), Set.of("CUSTOMER"),
+                shop.accounts.sessionStamp(customer).orElseThrow());
     }
 
     @Test

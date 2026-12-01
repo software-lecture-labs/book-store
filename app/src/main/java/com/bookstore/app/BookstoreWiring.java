@@ -6,6 +6,7 @@ import com.bookstore.sales.domain.ShippingPolicy;
 import com.bookstore.shared.jdbc.ConnectionProvider;
 import com.bookstore.shared.jdbc.JdbcExecutor;
 import com.bookstore.shared.kernel.event.Notifier;
+import com.bookstore.shared.kernel.task.BackgroundTasks;
 
 import java.time.Clock;
 
@@ -45,6 +46,13 @@ public class BookstoreWiring {
     @Singleton
     public JdbcExecutor jdbcExecutor(ConnectionProvider connections) {
         return new JdbcExecutor(connections);
+    }
+
+    /** @return the container's managed executor for work done after a request was answered */
+    @Produces
+    @Singleton
+    public BackgroundTasks backgroundTasks() {
+        return new ManagedBackgroundTasks();
     }
 
     /** @return the password hasher: BCrypt, still accepting the PBKDF2 hashes of Phase 5 and 6 (ADR-0020) */

@@ -10,18 +10,20 @@ import java.util.Set;
  *
  * @param name   the caller's name: the customer's id
  * @param groups the caller's groups: the role
+ * @param stamp  the fingerprint of the password at sign-in; the session ends once it differs
  */
-public record SessionCaller(String name, Set<String> groups) implements Serializable {
+public record SessionCaller(String name, Set<String> groups, String stamp) implements Serializable {
 
     /** The session attribute that holds the caller. */
     public static final String ATTRIBUTE = SessionCaller.class.getName();
 
     @Serial
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
 
     /** Rejects missing parts and copies the groups. */
     public SessionCaller {
         Objects.requireNonNull(name, "name");
+        Objects.requireNonNull(stamp, "stamp");
         groups = Set.copyOf(groups);
     }
 }

@@ -94,7 +94,7 @@ Bir kitabın adına tıklayınca kapak görseli, yazarlar, yayın bilgileri, fiy
 
 - **Kayıt ol:** ad, soyad, e-posta ve parola. Parola en az 8 karakter olmalı, en az bir harf ve bir rakam içermeli. Kayıttan sonra otomatik olarak giriş yapılır.
 - **Giriş yap / Çıkış yap:** sağ üstte. Giriş yapınca adınız ve **Siparişlerim**, **Hesabım** bağlantıları görünür.
-- **Parolamı unuttum:** giriş sayfasındaki bağlantıya basın ve hesabınızın e-posta adresini yazın. 30 dakika geçerli, tek kullanımlık bir bağlantı üretilir. Mağaza henüz e-posta göndermediği için bağlantı **sunucu günlüğüne** yazılır: başlatma penceresinde `Notification: PasswordResetRequested[... link=reset-password.html?token=...]` satırını bulun ve `http://localhost:8080/` ile birleştirip tarayıcıda açın. Açılan sayfada yeni parolanızı belirleyin; sonra giriş sayfasına dönülür. Kayıtlı olmayan bir adres yazsanız da aynı mesaj görünür.
+- **Parolamı unuttum:** giriş sayfasındaki bağlantıya basın ve hesabınızın e-posta adresini yazın. 30 dakika geçerli, tek kullanımlık bir bağlantı üretilir. Mağaza henüz e-posta göndermediği için bağlantı **sunucu günlüğüne** yazılır: başlatma penceresinde `Notification: PasswordResetRequested[... link=reset-password.html#token=...]` satırını bulun ve `http://localhost:8080/` ile birleştirip tarayıcıda açın. Açılan sayfada yeni parolanızı belirleyin; sonra giriş sayfasına dönülür. Kayıtlı olmayan bir adres yazsanız da aynı mesaj görünür. Aynı anda en çok 3 geçerli bağlantınız olabilir; daha fazlasını isterseniz yenisi üretilmez. Parolanız değişince (sıfırlama ya da hesap sayfası) başka cihaz ve tarayıcılardaki oturumlarınız kapanır.
 
 ### Sipariş vermek
 

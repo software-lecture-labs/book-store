@@ -79,7 +79,7 @@ Book Store, kitap satışı yapan bir web uygulamasıdır. İki hedefi vardır:
 | ACC-5 | Müşteri birden çok teslimat adresi kaydeder, birini varsayılan yapar. | S |
 | ACC-6 | Roller: `CUSTOMER`, `ADMIN`. Yönetim ekranları ve yönetim API'si yalnızca `ADMIN` rolüne açıktır. | M |
 | ACC-7 | Pasife alınan kullanıcı giriş yapamaz. | S |
-| ACC-9 | Parolasını unutan müşteri, giriş sayfasındaki **Parolamı unuttum** bağlantısıyla e-posta adresini yazar; 30 dakika geçerli, tek kullanımlık bir sıfırlama bağlantısı üretilir (e-posta **gönderilmez**, ORD-9 gibi log'a yazılır). Bağlantıyla yeni parola ACC-2 kurallarıyla belirlenir; kullanılınca müşterinin diğer bağlantıları da geçersiz olur. Kayıtlı olmayan ya da pasif bir adres için de aynı yanıt verilir. Bağlantının yalnızca SHA-256 özeti saklanır. | C |
+| ACC-9 | Parolasını unutan müşteri, giriş sayfasındaki **Parolamı unuttum** bağlantısıyla e-posta adresini yazar; 30 dakika geçerli, tek kullanımlık bir sıfırlama bağlantısı üretilir (e-posta **gönderilmez**, ORD-9 gibi log'a yazılır). Bağlantıyla yeni parola ACC-2 kurallarıyla belirlenir; kullanılınca müşterinin diğer bağlantıları da geçersiz olur. Kayıtlı olmayan ya da pasif bir adres için de aynı yanıt, yaklaşık aynı sürede verilir: adres arka planda aranır. Bağlantının yalnızca SHA-256 özeti saklanır; jeton adresin `#` kısmında taşınır (sunucuya ve `Referer` başlığına gitmez) ve sayfa açılınca adres çubuğundan silinir. Bir müşterinin aynı anda en çok 3 geçerli bağlantısı olur; süresi dolanlar her yeni istekte silinir. Aynı bağlantıyla gelen eşzamanlı iki istekten yalnızca biri parolayı değiştirir. Parola değişince (sıfırlama ya da ACC-4) o hesabın daha önce açılmış bütün oturumları kapanır. | C |
 
 ### 3.6 Yönetim paneli (ADM)
 
