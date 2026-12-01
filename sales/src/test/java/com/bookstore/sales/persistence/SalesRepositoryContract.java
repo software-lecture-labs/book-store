@@ -32,7 +32,9 @@ import com.bookstore.shared.kernel.testing.TestClock;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.Year;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -184,6 +186,24 @@ abstract class SalesRepositoryContract {
 
             assertThat(db.orders.search(criteria, PageRequest.first()).content())
                     .extracting(Order::number).containsExactly(match.number());
+        }
+
+        @Test
+        void searchesByStoreDaysInIstanbul() {
+            // 00:30 in Istanbul on 14 November, still 13 November in UTC.
+            Order afterMidnight = place(ayse, at("2026-11-13T21:30:00Z"), Map.of(dune, 1));
+            // 23:59 in Istanbul on 13 November.
+            Order beforeMidnight = place(mehmet, at("2026-11-13T20:59:00Z"), Map.of(dune, 1));
+            LocalDate november14 = LocalDate.parse("2026-11-14");
+
+            assertThat(db.orders.search(OrderSearchCriteria.forStoreDays(null, november14, november14, null),
+                    PageRequest.first()).content()).extracting(Order::number).containsExactly(afterMidnight.number());
+            assertThat(db.orders.search(OrderSearchCriteria.forStoreDays(null, null, november14.minusDays(1), null),
+                    PageRequest.first()).content()).extracting(Order::number).containsExactly(beforeMidnight.number());
+        }
+
+        private Clock at(String instant) {
+            return Clock.fixed(Instant.parse(instant), ZoneOffset.UTC);
         }
 
         @Test
