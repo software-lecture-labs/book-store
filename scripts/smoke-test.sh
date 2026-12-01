@@ -90,7 +90,9 @@ pass "the repeat gets the same order, not a second one"
 call PUT "/admin/orders/$order/status" -b "$JAR" -H "$JSON" -H "$WEB" -d '{"status":"SHIPPED"}'
 expect 403 "a customer cannot move an order"
 call PUT "/admin/orders/$order/status" -u "$ADMIN" -H "$JSON" -d '{"status":"SHIPPED"}'
-expect 200 "the administrator ships the order"
+expect 422 "an order does not ship without a courier and tracking number"
+call PUT "/admin/orders/$order/shipment" -u "$ADMIN" -H "$JSON" -d '{"carrier":"Aras Kargo","trackingNumber":"AR-123456"}'
+expect 200 "the administrator ships the order with a tracking number"
 call PUT "/admin/orders/$order/status" -u "$ADMIN" -H "$JSON" -d '{"status":"DELIVERED"}'
 expect 200 "the administrator marks it delivered"
 

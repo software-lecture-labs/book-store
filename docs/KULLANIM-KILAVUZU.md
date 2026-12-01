@@ -168,7 +168,7 @@ Bir kitaba yorum yazabilmek için o kitabı satın almış ve siparişin **Tesli
   | Kargoda | Teslim edildi |
   | Teslim edildi, İptal edildi | *(son durum, değişmez)* |
 
-- Takip numarasında yalnızca harf, rakam ve tire kullanılabilir *(ör. `YK-123456`)*. Girilen kargo firması ve takip numarası siparişin detayında hem yöneticiye hem müşteriye gösterilir.
+- Takip numarasında yalnızca harf, rakam ve tire kullanılabilir *(ör. `YK-123456`)*. Girilen kargo firması ve takip numarası siparişin detayında hem yöneticiye hem müşteriye gösterilir ve müşteriye giden kargo bildirimine de eklenir. Takip numarası olmadan sipariş kargoya verilemez.
 
 - **İptal** edilen siparişin kitapları stoğa geri döner. Durum değişikliklerinde müşteriye bildirim gönderilir *(bu sürümde bildirimler sunucu günlüğüne yazılır)*.
 

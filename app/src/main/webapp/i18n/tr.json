@@ -310,6 +310,7 @@
   "problem.cart.changed": "Siparişten önce sepetiniz değişti; değişiklikleri kontrol edip tekrar deneyin.",
   "problem.payment.declined": "Ödeme onaylanmadı. Başka bir yöntem deneyin.",
   "problem.order.illegal-transition": "Sipariş bu duruma geçemez.",
+  "problem.order.shipment-required": "Sipariş yalnızca kargo firması ve takip numarasıyla kargoya verilebilir.",
   "problem.review.not-eligible": "Yalnızca satın alıp teslim aldığınız kitaplara yorum yazabilirsiniz.",
   "problem.review.duplicate": "Bu kitaba zaten yorum yazdınız.",
   "problem.book.isbn-taken": "Bu ISBN başka bir kitapta kullanılıyor.",

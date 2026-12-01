@@ -103,7 +103,8 @@ class BookstoreHttpTest {
         // The administrator ships and delivers it; the customer cannot.
         String status = "/api/v1/admin/orders/" + number + "/status";
         assertThat(deniz.put(status, "{\"status\": \"SHIPPED\"}").status()).isEqualTo(403);
-        admin.put(status, "{\"status\": \"SHIPPED\"}");
+        assertThat(admin.put(status, "{\"status\": \"SHIPPED\"}").status()).isEqualTo(422);
+        admin.put("/api/v1/admin/orders/" + number + "/shipment", "{\"carrier\": \"Aras Kargo\", \"trackingNumber\": \"AR-1\"}");
         assertThat(admin.put(status, "{\"status\": \"DELIVERED\"}").json().get("status").asText())
                 .isEqualTo("DELIVERED");
         assertThat(deniz.get("/api/v1/orders/" + number).json().get("status").asText()).isEqualTo("DELIVERED");

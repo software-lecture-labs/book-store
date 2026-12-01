@@ -67,7 +67,7 @@ Book Store, kitap satışı yapan bir web uygulamasıdır. İki hedefi vardır:
 | ORD-9 | Sipariş oluştuğunda ve durumu değiştiğinde müşteriye bildirim üretilir (e-posta **gönderilmez**, log'a yazılır). Bildirim, isteği bekletmeden arka planda işlenir. | S |
 | ORD-10 | Her siparişin insan tarafından okunabilir benzersiz bir numarası vardır (ör. `BS-2026-000042`). | S |
 | ORD-11 | Kargo ücreti kurala göre hesaplanır: sepet tutarı 500 TL ve üzeriyse ücretsiz, altındaysa sabit 49,90 TL. Kural kod değiştirmeden başka bir kuralla değiştirilebilir olmalıdır. | S |
-| ORD-12 | Yönetici ödenmiş bir siparişi kargoya verirken kargo firmasını ve takip numarasını girer (takip numarası yalnızca harf, rakam ve tire içerir). Müşteri bu bilgileri sipariş detayında görür. | C |
+| ORD-12 | Yönetici ödenmiş bir siparişi kargoya verirken kargo firmasını ve takip numarasını girer (takip numarası yalnızca harf, rakam ve tire içerir). Sipariş **yalnızca** kargo firması ve takip numarasıyla kargoya verilir: kural domain'dedir (`Order.ship`), durum ucuna `SHIPPED` göndermek de 422 `order.shipment-required` ile reddedilir. Müşteri bu bilgileri sipariş detayında ve kargo bildiriminde görür. | C |
 
 ### 3.5 Üyelik ve yetkilendirme (ACC)
 

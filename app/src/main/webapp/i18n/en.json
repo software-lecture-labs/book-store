@@ -310,6 +310,7 @@
   "problem.cart.changed": "Your cart changed before the order; check the changes and try again.",
   "problem.payment.declined": "The payment was declined. Try another method.",
   "problem.order.illegal-transition": "The order cannot move to this status.",
+  "problem.order.shipment-required": "An order ships only with a courier and a tracking number.",
   "problem.review.not-eligible": "You can only review books you bought and received.",
   "problem.review.duplicate": "You have already reviewed this book.",
   "problem.book.isbn-taken": "Another book already has this ISBN.",

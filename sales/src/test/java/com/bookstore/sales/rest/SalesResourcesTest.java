@@ -151,7 +151,10 @@ class SalesResourcesTest {
         assertThat(ayse.get("/api/v1/admin/orders").status()).isEqualTo(403);
         assertThat(ayse.put(statusPath, "{\"status\": \"SHIPPED\"}").status()).isEqualTo(403);
 
-        assertThat(admin.put(statusPath, "{\"status\": \"SHIPPED\"}").json().get("status").asText())
+        // Not without a courier and tracking number, whatever the client (ORD-12).
+        assertThat(admin.put(statusPath, "{\"status\": \"SHIPPED\"}").code()).isEqualTo("order.shipment-required");
+        assertThat(admin.put("/api/v1/admin/orders/" + number + "/shipment",
+                "{\"carrier\": \"Aras Kargo\", \"trackingNumber\": \"AR-1\"}").json().get("status").asText())
                 .isEqualTo("SHIPPED");
         assertThat(admin.get("/api/v1/admin/orders?status=SHIPPED").json().get("totalElements").asInt()).isEqualTo(1);
         assertThat(admin.put(statusPath, "{\"status\": \"CREATED\"}").status()).isEqualTo(409);

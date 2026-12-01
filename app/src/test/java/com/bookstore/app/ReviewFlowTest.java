@@ -31,7 +31,7 @@ class ReviewFlowTest {
         assertThatThrownBy(() -> review(5)).isInstanceOf(AccessDeniedException.class);
 
         String number = buy();
-        store.orderAdmin.changeStatus(number, "SHIPPED");
+        store.orderAdmin.ship(number, "Aras Kargo", "AR-1");
         assertThatThrownBy(() -> review(5)).as("shipped is not delivered").isInstanceOf(AccessDeniedException.class);
         store.orderAdmin.changeStatus(number, "DELIVERED");
 
@@ -45,7 +45,7 @@ class ReviewFlowTest {
     @Test
     void deletingTheReviewRemovesTheRatingFromTheCatalog() {
         String number = buy();
-        store.orderAdmin.changeStatus(number, "SHIPPED");
+        store.orderAdmin.ship(number, "Aras Kargo", "AR-1");
         store.orderAdmin.changeStatus(number, "DELIVERED");
         review(2);
 
