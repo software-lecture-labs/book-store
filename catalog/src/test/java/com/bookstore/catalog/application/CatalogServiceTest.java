@@ -11,6 +11,7 @@ import com.bookstore.catalog.api.CategoryNode;
 import com.bookstore.catalog.domain.Author;
 import com.bookstore.catalog.domain.Book;
 import com.bookstore.shared.kernel.error.NotFoundException;
+import com.bookstore.shared.kernel.error.ValidationException;
 import com.bookstore.shared.kernel.identity.BookId;
 import com.bookstore.shared.kernel.money.Money;
 import com.bookstore.shared.kernel.paging.Page;
@@ -85,6 +86,17 @@ class CatalogServiceTest {
         assertThat(titles(shop.catalog.search(query, PageRequest.first()))).containsExactly("Kürk Mantolu Madonna");
         assertThat(titles(shop.catalog.search(cheapFirst, PageRequest.first())))
                 .containsExactly("Bütün Şiirleri", "Kuyucaklı Yusuf", "Kürk Mantolu Madonna");
+    }
+
+    @Test
+    void aPriceRangeThatRunsBackwardsIsRefusedBeforeTheSearch() {
+        BookSearchQuery singlePrice = BookSearchQuery.everything().priced(Money.of("120"), Money.of("120"));
+
+        assertThatThrownBy(() -> BookSearchQuery.everything().priced(Money.of("150"), Money.of("50")))
+                .isInstanceOfSatisfying(ValidationException.class,
+                        e -> assertThat(e.violations()).extracting(ValidationException.Violation::field)
+                                .containsExactly("maxPrice"));
+        assertThat(titles(shop.catalog.search(singlePrice, PageRequest.first()))).containsExactly("Kürk Mantolu Madonna");
     }
 
     @Test

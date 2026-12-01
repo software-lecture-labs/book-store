@@ -69,6 +69,8 @@ class CatalogResourceTest {
     @Test
     void badParametersAre400AndUnknownCodesAreRejected() {
         assertThat(client.get("/api/v1/books?maxPrice=cheap").status()).isEqualTo(400);
+        assertThat(client.get("/api/v1/books?minPrice=400&maxPrice=300").status()).isEqualTo(422);
+        assertThat(client.get("/api/v1/books?minPrice=400&maxPrice=300").code()).isEqualTo("validation.failed");
         assertThat(client.get("/api/v1/books?order=sideways").status()).isEqualTo(400);
         assertThat(client.get("/api/v1/books?inStock=maybe").status()).isEqualTo(400);
         assertThat(client.get("/api/v1/books?sort=colour").code()).isEqualTo("validation.failed");
