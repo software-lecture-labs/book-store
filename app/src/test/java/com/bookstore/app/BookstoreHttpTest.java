@@ -10,6 +10,7 @@ import com.bookstore.catalog.rest.CatalogResource;
 import com.bookstore.catalog.rest.CategoryResource;
 import com.bookstore.customer.rest.AccountAuthenticator;
 import com.bookstore.customer.rest.AccountResource;
+import com.bookstore.customer.rest.FavoriteResource;
 import com.bookstore.customer.rest.AdminCustomerResource;
 import com.bookstore.customer.rest.RegistrationResource;
 import com.bookstore.review.rest.AdminReviewResource;
@@ -57,6 +58,7 @@ class BookstoreHttpTest {
                 new CatalogResource(bookstore.catalog()), new AuthorResource(bookstore.catalog()),
                 new CategoryResource(bookstore.catalog()),
                 new RegistrationResource(bookstore.accounts()), new AccountResource(bookstore.accounts()),
+                new FavoriteResource(bookstore.favorites()),
                 new CartResource(bookstore.cart(), () -> visitorCart), new OrderResource(bookstore.checkout(), bookstore.orders()),
                 new OrderAdminResource(bookstore.orderAdmin()), new ReviewResource(bookstore.reviews()),
                 new RatingResource(bookstore.reviews()), new AdminBookResource(bookstore.catalogAdmin()),
@@ -159,6 +161,24 @@ class BookstoreHttpTest {
 
         assertThat(ayse.get("/api/v1/me").status()).isEqualTo(401);
         assertThat(admin.get("/api/v1/admin/reviews").json().get("totalElements").asInt()).isZero();
+    }
+
+    @Test
+    void aCustomerKeepsFavoritesOnlyOfBooksOnSale() {
+        HttpTestClient ayse = visitor.as(DemoData.CUSTOMER_EMAIL, DemoData.PASSWORD);
+        JsonNode books = visitor.get("/api/v1/books?size=50").json().get("content");
+        long kept = books.get(0).get("id").asLong();
+        long withdrawn = books.get(1).get("id").asLong();
+
+        assertThat(ayse.put("/api/v1/me/favorites/" + kept, "").status()).isEqualTo(204);
+        assertThat(ayse.put("/api/v1/me/favorites/999999", "").status()).isEqualTo(404);
+        assertThat(admin.put("/api/v1/admin/books/" + withdrawn + "/active", "{\"active\": false}").status())
+                .isEqualTo(200);
+        assertThat(ayse.put("/api/v1/me/favorites/" + withdrawn, "").status()).isEqualTo(404);
+
+        JsonNode favorites = ayse.get("/api/v1/me/favorites").json();
+        assertThat(favorites.get("totalElements").asInt()).isEqualTo(1);
+        assertThat(favorites.get("content").get(0).asLong()).isEqualTo(kept);
     }
 
     @Test

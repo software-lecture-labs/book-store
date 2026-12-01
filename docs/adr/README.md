@@ -38,6 +38,7 @@ ADR-0003 ile ADR-0010 arası, ders notlarındaki aynı numaralı ADR'lerin konul
 | [0022](ADR-0022.md) | Sağlamlaştırma: CI, İzlenebilirlik, Tekrar ve Eşzamanlılık | — | Kabul edildi |
 | [0023](ADR-0023.md) | JPA ile İkinci Persistence Uygulaması | — | Kabul edildi |
 | [0024](ADR-0024.md) | Pull Request ile Çalışma ve Migration Sırası | 1, 2 | Önerildi |
+| [0025](ADR-0025.md) | Favori Kitaplar ve Modüller Arası Port | 6, 9, 12 | Önerildi |
 
 ## Eski karar numaraları
 

@@ -81,6 +81,7 @@ Book Store, kitap satışı yapan bir web uygulamasıdır. İki hedefi vardır:
 | ACC-5 | Müşteri birden çok teslimat adresi kaydeder, birini varsayılan yapar. | S |
 | ACC-6 | Roller: `CUSTOMER`, `ADMIN`. Yönetim ekranları ve yönetim API'si yalnızca `ADMIN` rolüne açıktır. | M |
 | ACC-7 | Pasife alınan kullanıcı giriş yapamaz. | S |
+| ACC-10 | Müşteri beğendiği kitapları favorilerinde tutar: katalogdan ve kitap sayfasından ekler, "Favorilerim" sayfasında en son eklenen üstte görür ve çıkarır. Yalnızca satıştaki kitap eklenebilir (yoksa 404); satıştan kalkan kitap listede "artık satışta değil" diye kalır. Liste en çok 100 kitap tutar (`favorite.limit-reached`). Ekleme ve çıkarma idempotenttir; aynı anda gelen iki istek sınırı aşamaz ([ADR-0025](adr/ADR-0025.md)). | C |
 
 ### 3.6 Yönetim paneli (ADM)
 
@@ -136,7 +137,7 @@ Book Store, kitap satışı yapan bir web uygulamasıdır. İki hedefi vardır:
 Bilinçli olarak yapılmayacaklar:
 
 - Gerçek ödeme, gerçek e-posta/SMS gönderimi, kargo entegrasyonu
-- Kupon, kampanya, istek listesi, öneri motoru
+- Kupon, kampanya, istek listesi, öneri motoru *(2026-12-01 notu: istek listesinin yerine küçük bir favori listesi eklendi, ACC-10 ve [ADR-0025](adr/ADR-0025.md); sipariş, paylaşım ya da bildirim içermez)*
 - Satış raporları ve CSV/JSON toplu içe-dışa aktarım
 - Ayrı çalışan TCP soket bildirim sunucusu
 - Tek sayfa uygulaması (React vb.), mobil uygulama, masaüstü arayüz (Swing/JavaFX)

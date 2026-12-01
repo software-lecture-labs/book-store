@@ -7,31 +7,54 @@ import com.bookstore.shared.kernel.identity.CustomerId;
 import com.bookstore.shared.kernel.paging.Page;
 import com.bookstore.shared.kernel.paging.PageRequest;
 
+import java.time.Instant;
 import java.util.List;
-import java.time.Clock;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+/**
+ * Stores favorites in the {@code favorites} table (customer migration V2). The list is locked
+ * through the customer's {@code users} row, which every customer has exactly once.
+ */
 @ApplicationScoped
 public class JdbcFavoriteRepository implements FavoriteRepository {
-    private final JdbcExecutor jdbc;
-    private final Clock clock;
 
+    private final JdbcExecutor jdbc;
+
+    /**
+     * Creates the repository.
+     *
+     * @param jdbc runs the SQL
+     */
     @Inject
-    public JdbcFavoriteRepository(JdbcExecutor jdbc, Clock clock) {
+    public JdbcFavoriteRepository(JdbcExecutor jdbc) {
         this.jdbc = jdbc;
-        this.clock = clock;
     }
 
+    /** For the CDI container's client proxy only; never called by the application. */
     protected JdbcFavoriteRepository() {
-        this(null, null);
+        this(null);
     }
 
     @Override
-    public void add(CustomerId customerId, BookId bookId) {
-        jdbc.update("INSERT INTO favorites (user_id, book_id, added_at) VALUES (?, ?, ?)",
-                customerId, bookId, clock.instant());
+    public boolean lockList(CustomerId customerId) {
+        return jdbc.exists("SELECT id FROM users WHERE id = ? FOR UPDATE", customerId);
+    }
+
+    @Override
+    public boolean contains(CustomerId customerId, BookId bookId) {
+        return jdbc.exists("SELECT 1 FROM favorites WHERE user_id = ? AND book_id = ?", customerId, bookId);
+    }
+
+    @Override
+    public int count(CustomerId customerId) {
+        return Math.toIntExact(jdbc.queryForLong("SELECT COUNT(*) FROM favorites WHERE user_id = ?", customerId));
+    }
+
+    @Override
+    public void add(CustomerId customerId, BookId bookId, Instant addedAt) {
+        jdbc.update("INSERT INTO favorites (user_id, book_id, added_at) VALUES (?, ?, ?)", customerId, bookId, addedAt);
     }
 
     @Override
@@ -49,11 +72,5 @@ public class JdbcFavoriteRepository implements FavoriteRepository {
                         + "ORDER BY added_at DESC, book_id DESC LIMIT ? OFFSET ?",
                 row -> BookId.of(row.getLong(1)), customerId, page.size(), page.offset());
         return new Page<>(ids, page, total);
-    }
-
-    @Override
-    public boolean exists(CustomerId customerId, BookId bookId) {
-        return jdbc.exists("SELECT 1 FROM favorites WHERE user_id = ? AND book_id = ?",
-                customerId, bookId);
     }
 }

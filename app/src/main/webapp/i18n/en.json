@@ -337,6 +337,6 @@
   "problem.category.has-children": "This category has subcategories; delete them first.",
   "problem.category.name-taken": "A category with this name already exists in the same place.",
   "problem.customer.admin-protected": "Administrators' accounts cannot be switched off here.",
-  "problem.favorite.exists": "This book is already in your favorites.",
+  "problem.favorite.limit-reached": "You can keep at most 100 favorite books; remove one to add another.",
   "problem.request.unreadable": "The file could not be read."
 }

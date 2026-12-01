@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.bookstore.catalog.domain.InsufficientStockException;
 import com.bookstore.catalog.domain.Language;
+import com.bookstore.customer.domain.FavoritePolicy;
 import com.bookstore.sales.api.CartChangedException;
 import com.bookstore.sales.api.PaymentDeclinedException;
 import com.bookstore.sales.application.CheckoutService;
@@ -104,10 +105,12 @@ class WebPagesTest {
                 "request.malformed-json",
                 // Phase 8, the administrator's endpoints (ADR-0021).
                 "book.isbn-taken", "author.in-use", "category.in-use", "category.has-children", "category.name-taken",
-                "customer.admin-protected", "favorite.exists", "request.unreadable",
+                "customer.admin-protected", "request.unreadable",
                 // Phase 9, lost updates (ADR-0022).
                 WebException.preconditionFailed().code(), ConflictException.CONCURRENT_MODIFICATION,
-                CheckoutService.KEY_REUSED, OrderRequestLog.DUPLICATE_KEY));
+                CheckoutService.KEY_REUSED, OrderRequestLog.DUPLICATE_KEY,
+                // Favorite books (ACC-10).
+                FavoritePolicy.LIMIT_REACHED));
         codes.forEach(code -> assertThat(turkish).as(code).containsKey("problem." + code));
     }
 

@@ -13,12 +13,12 @@ import com.bookstore.catalog.persistence.JdbcBookRepository;
 import com.bookstore.catalog.persistence.JdbcCategoryRepository;
 import com.bookstore.customer.api.AccountFacade;
 import com.bookstore.customer.api.CustomerAdminFacade;
+import com.bookstore.customer.api.FavoriteFacade;
 import com.bookstore.customer.application.AccountService;
 import com.bookstore.customer.application.CustomerAdminService;
 import com.bookstore.customer.application.CustomerDirectoryService;
 import com.bookstore.customer.application.FavoriteService;
 import com.bookstore.customer.domain.PasswordHasher;
-import com.bookstore.customer.api.FavoriteFacade;
 import com.bookstore.customer.persistence.JdbcCustomerRepository;
 import com.bookstore.customer.persistence.JdbcFavoriteRepository;
 import com.bookstore.review.api.ReviewAdminFacade;
@@ -120,8 +120,8 @@ public final class BookstoreModule {
         this.customerAdmin = new CustomerAdminService(customerRepository, transactions);
         this.accounts = new AccountService(customerRepository, adapters.passwordHasher(), transactions,
                 adapters.clock());
-        this.favorites = new FavoriteService(customerRepository,
-                new JdbcFavoriteRepository(jdbc, adapters.clock()), transactions);
+        this.favorites = new FavoriteService(new JdbcFavoriteRepository(jdbc), new CatalogBookAdapter(stock),
+                transactions, adapters.clock());
 
         // sales
         JdbcCartRepository cartRepository = new JdbcCartRepository(jdbc);
