@@ -21,9 +21,9 @@ public record OrderSearchCriteria(OrderStatus status, Instant fromInclusive, Ins
         if (fromInclusive != null && untilExclusive != null) {
             Guard.require(fromInclusive.isBefore(untilExclusive), "from", "must be before the exclusive end");
         }
-        orderNumber = Guard.optionalText(orderNumber, "orderNumber", 14);
-        if (orderNumber != null) {
-            orderNumber = orderNumber.toUpperCase(Locale.ROOT);
+        orderNumber = Guard.optionalText(orderNumber, "orderNumber", 14).toUpperCase(Locale.ROOT);
+        if (orderNumber.isEmpty()) {
+            orderNumber = null;
         }
     }
 }

@@ -15,18 +15,19 @@ import java.util.Locale;
  */
 public record OrderSearchQuery(String status, String orderNumber, LocalDate from, LocalDate to) {
 
-    /** Validates and normalizes optional filters. */
+    /** Validates and normalizes optional filters; a blank text means no filter. */
     public OrderSearchQuery {
-        status = Guard.optionalText(status, "status", 20);
-        orderNumber = Guard.optionalText(orderNumber, "orderNumber", 14);
-        if (orderNumber != null) {
-            orderNumber = orderNumber.toUpperCase(Locale.ROOT);
-        }
+        status = orNull(Guard.optionalText(status, "status", 20));
+        orderNumber = orNull(Guard.optionalText(orderNumber, "orderNumber", 14).toUpperCase(Locale.ROOT));
         Guard.require(from == null || supportedDate(from), "from", "year must be between 1 and 9999");
         Guard.require(to == null || supportedDate(to), "to", "year must be between 1 and 9999");
         if (from != null && to != null) {
             Guard.require(!to.isBefore(from), "to", "must not be before from");
         }
+    }
+
+    private static String orNull(String text) {
+        return text.isEmpty() ? null : text;
     }
 
     private static boolean supportedDate(LocalDate date) {

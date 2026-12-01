@@ -175,6 +175,16 @@ class SalesResourcesTest {
     }
 
     @Test
+    void administratorsListEveryOrderWithoutFilters() {
+        ayse.post("/api/v1/cart/items", "{\"bookId\": " + dune.id().value() + ", \"quantity\": 1}");
+        ayse.post("/api/v1/orders", placeOrder(shop.defaultAddressId(ayseId)));
+
+        assertThat(admin.get("/api/v1/admin/orders").json().get("totalElements").asInt()).isEqualTo(1);
+        assertThat(admin.get("/api/v1/admin/orders?status=&orderNumber=%20&from=&to=").json()
+                .get("totalElements").asInt()).isEqualTo(1);
+    }
+
+    @Test
     void administratorsCannotPassMalformedOrInvertedDates() {
         assertThat(admin.get("/api/v1/admin/orders?from=not-a-date").status()).isEqualTo(400);
         assertThat(admin.get("/api/v1/admin/orders?from=2026-11-25&to=2026-11-24").status()).isEqualTo(422);
