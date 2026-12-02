@@ -19,7 +19,7 @@ class BookstoreReadinessTest {
 
     @Test
     void notReadyUntilTheMigrationsRanThenReady() {
-        BookstoreStartup startup = new BookstoreStartup(database.dataSource(), null, null, TestClock.CLOCK, false);
+        BookstoreStartup startup = new BookstoreStartup(database.dataSource(), null, null, TestClock.CLOCK, null, false);
         BookstoreReadiness readiness = new BookstoreReadiness(database.dataSource(), startup);
 
         HealthCheckResponse before = readiness.call();
@@ -37,7 +37,7 @@ class BookstoreReadinessTest {
 
     @Test
     void notReadyWhenTheDatabaseDoesNotAnswer() {
-        BookstoreStartup startup = new BookstoreStartup(database.dataSource(), null, null, TestClock.CLOCK, false);
+        BookstoreStartup startup = new BookstoreStartup(database.dataSource(), null, null, TestClock.CLOCK, null, false);
         startup.onStart(null);
         DataSource broken = (DataSource) Proxy.newProxyInstance(getClass().getClassLoader(),
                 new Class<?>[]{DataSource.class}, (proxy, method, args) -> {
