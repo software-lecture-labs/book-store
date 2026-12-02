@@ -1,6 +1,6 @@
 # Book Store 
 
-[![build](https://github.com/omerberatt/book-store/actions/workflows/build.yml/badge.svg)](https://github.com/omerberatt/book-store/actions/workflows/build.yml)
+[![build](https://github.com/software-lecture-labs/book-store/actions/workflows/build.yml/badge.svg)](https://github.com/software-lecture-labs/book-store/actions/workflows/build.yml)
 
 Java ile yazılmış, modüler bir çevrimiçi kitap mağazası.
 
