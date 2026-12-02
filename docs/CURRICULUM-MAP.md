@@ -32,7 +32,7 @@ Faz numaraları [ROADMAP.md](ROADMAP.md) içindeki aşamalardır; ADR'ler [docs/
 
 | Konu | Kitap mağazasında | Durum | Faz |
 | --- | --- | --- | --- |
-| Feature dalı, `--no-ff` merge, Pull Request | Bilinçli olarak uygulanmıyor *(ADR-0017)* | — | — |
+| Feature dalı, `--no-ff` merge, Pull Request | Ekip büyüyünce uygulanmaya başlandı: kısa ömürlü dallar ve `CODEOWNERS` onaylı PR *([ADR-0024](adr/ADR-0024.md))* | ✅ | — |
 | Anemik model ve sorunları | Domain baştan zengin tasarlandı; anemik karşı örnek tutulmuyor | — | — |
 | Value object, `equals` / `hashCode` | `record`'lar değere göre; `Entity` kimliğe göre eşit *(`EntityTest`)* | ✅ | 1 |
 | Class ile record karşılaştırması | Değer nesneleri `record`; kimliği olan varlıklar sınıf | ✅ | 1 |

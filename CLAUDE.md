@@ -17,10 +17,11 @@ Each module's migrations live in `src/main/resources/db/migration/<module>` with
 - Run the API on Payara Micro: `./mvnw -B -ntp install -DskipTests` then `./mvnw -B -ntp -pl app -Ppayara package exec:exec` (http://localhost:8080/api/v1; in-memory H2 with demo accounts `ayse@bookstore.local` and `admin@bookstore.local`, password `kitap2026`, unless `BOOKSTORE_DB_*` say otherwise). From Git Bash never pass `--contextRoot /` to java yourself: MSYS turns `/` into a Windows path. Payara must run with `-Duser.language=en` (the profile adds it): on a Turkish default locale it fails to start (`DYNAMİC`).
 - Requires JDK 21. On this machine: `C:\Program Files\Eclipse Adoptium\jdk-21.0.13.9-hotspot`. Maven comes from the wrapper.
 
-## Workflow (ADR-0017)
+## Workflow (ADR-0017, ADR-0024)
 
-- Work directly on `main`: commit and push to `main`. Do not create `develop`, `feature/*`, `release/*` or `hotfix/*` branches and do not open Pull Requests unless the user asks. (ADR-0001 adopted Gitflow; ADR-0017 replaced it at the owner's request.)
-- Every commit pushed to `main` passes `./mvnw verify`. Keep each phase or phase step in its own commit. If a release is made, tag `main` with CalVer: `v2026.11.1`.
+- Work on a short-lived branch (`feature/…`, `fix/…`, `docs/…`) and bring it into `main` with a Pull Request; `main` is protected by `CODEOWNERS` and changes only through approved PRs. Do not push to `main` directly, and do not create `develop`, `release/*` or `hotfix/*` branches. (ADR-0001 adopted Gitflow, ADR-0017 replaced it with direct pushes to `main`, ADR-0024 replaced that point with PRs once the team grew.)
+- Before a PR is merged, rebase it on the latest `main`. Flyway versions: take the next number after `main`'s highest in that module; if another open PR uses the same number, the PR merged later renumbers its own file. Never change a migration that is on `main`.
+- Every commit passes `./mvnw verify`. Keep each phase or phase step in its own commit. If a release is made, tag `main` with CalVer: `v2026.11.1`.
 - Commit messages in English, imperative, one topic each.
 - A change that makes or changes an architectural decision adds or amends an ADR in `docs/adr/` in the same commit. Accepted ADRs are never deleted; superseded points get a dated note.
 - If a curriculum topic moves or a planned class name changes, update `docs/CURRICULUM-MAP.md` in the same change.
