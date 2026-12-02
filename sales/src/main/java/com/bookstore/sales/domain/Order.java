@@ -18,6 +18,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * A confirmed purchase.
@@ -32,6 +33,9 @@ public class Order extends Entity<OrderId> {
     /** Error code for checking out an empty cart. */
     public static final String EMPTY_CART = "cart.empty";
 
+    /** Error code for shipping an order without a courier and tracking number (ORD-12). */
+    public static final String SHIPMENT_REQUIRED = "order.shipment-required";
+
     private final OrderNumber number;
     private final CustomerId customerId;
     private final List<OrderLine> lines;
@@ -42,6 +46,7 @@ public class Order extends Entity<OrderId> {
     private OrderStatus status;
     private final Instant placedAt;
     private Instant statusChangedAt;
+    private Shipment shipment;
 
     private Order(OrderNumber number, CustomerId customerId, List<OrderLine> lines, Address shippingAddress,
                   PaymentMethod paymentMethod, Money shippingCost, OrderStatus status, Instant placedAt,
@@ -123,13 +128,15 @@ public class Order extends Entity<OrderId> {
      * @param status          the current status
      * @param placedAt        when the order was placed
      * @param statusChangedAt when the status last changed
+     * @param shipment        the courier and tracking number, or {@code null} if none was recorded
      * @return the order
      */
     public static Order reconstitute(OrderId id, int version, OrderNumber number, CustomerId customerId, List<OrderLine> lines,
                                 Address shippingAddress, PaymentMethod paymentMethod, Money shippingCost,
-                                OrderStatus status, Instant placedAt, Instant statusChangedAt) {
+                                OrderStatus status, Instant placedAt, Instant statusChangedAt, Shipment shipment) {
         Order order = new Order(number, customerId, lines, shippingAddress, paymentMethod, shippingCost, status,
                 placedAt, statusChangedAt);
+        order.shipment = shipment;
         order.markPersisted(id, version);
         return order;
     }
@@ -191,6 +198,11 @@ public class Order extends Entity<OrderId> {
         return statusChangedAt;
     }
 
+    /** @return the courier and tracking number, if they were recorded when the order shipped (ORD-12) */
+    public Optional<Shipment> shipment() {
+        return Optional.ofNullable(shipment);
+    }
+
     /**
      * Tells whether the order belongs to a customer.
      *
@@ -228,12 +240,33 @@ public class Order extends Entity<OrderId> {
     }
 
     /**
-     * Records that the parcel was handed to the courier.
+     * Records that the parcel was handed to a courier, with the number the customer can follow it
+     * with (ORD-12). There is no other way to ship an order: whatever the client, a paid order
+     * becomes {@code SHIPPED} only with a courier and a tracking number.
      *
-     * @param clock the clock giving the change time
+     * @param handedTo the courier and tracking number
+     * @param clock    the clock giving the change time
+     * @throws RuleViolationException {@code order.shipment-required} without a courier and tracking number
+     * @throws ConflictException      if the order is not paid yet, or already shipped, delivered or cancelled
      */
-    public void ship(Clock clock) {
+    public void ship(Shipment handedTo, Clock clock) {
+        if (handedTo == null) {
+            throw shipmentRequired(number);
+        }
+        status.requireCanMoveTo(OrderStatus.SHIPPED);
+        shipment = handedTo;
         moveTo(OrderStatus.SHIPPED, clock);
+    }
+
+    /**
+     * Returns the error for shipping an order without a courier and tracking number.
+     *
+     * @param number the order
+     * @return the error
+     */
+    public static RuleViolationException shipmentRequired(OrderNumber number) {
+        return new RuleViolationException(SHIPMENT_REQUIRED,
+                "Order " + number.value() + " ships only with a courier and a tracking number");
     }
 
     /**
@@ -278,7 +311,8 @@ public class Order extends Entity<OrderId> {
         Instant now = Instant.now(clock);
         status = target;
         statusChangedAt = now;
-        raise(new OrderStatusChanged(number, customerId, previous, target, now));
+        raise(new OrderStatusChanged(number, customerId, previous, target, now,
+                target == OrderStatus.SHIPPED ? shipment : null));
     }
 
     private static void requireSellable(ProductSnapshot product, int quantity) {

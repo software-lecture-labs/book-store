@@ -3,6 +3,7 @@ package com.bookstore.sales.rest;
 import com.bookstore.sales.api.OrderAdminFacade;
 import com.bookstore.sales.api.OrderDetails;
 import com.bookstore.sales.api.OrderSummary;
+import com.bookstore.sales.rest.SalesRequests.ShipmentRequest;
 import com.bookstore.sales.rest.SalesRequests.StatusChangeRequest;
 import com.bookstore.shared.kernel.paging.PageRequest;
 import com.bookstore.shared.web.Callers;
@@ -33,6 +34,8 @@ import jakarta.ws.rs.core.SecurityContext;
  *   <tr><td>{@code GET /api/v1/admin/orders}</td><td>all orders, or those in {@code ?status=}</td></tr>
  *   <tr><td>{@code GET /api/v1/admin/orders/{number}}</td><td>any order</td></tr>
  *   <tr><td>{@code PUT /api/v1/admin/orders/{number}/status}</td><td>move it to another status</td></tr>
+ *   <tr><td>{@code PUT /api/v1/admin/orders/{number}/shipment}</td><td>ship it with a courier and tracking
+ *   number (ORD-12)</td></tr>
  * </table>
  */
 @Path("admin/orders")
@@ -91,5 +94,14 @@ public class OrderAdminResource {
                                      @Valid @NotNull StatusChangeRequest change) {
         Callers.administrator(security);
         return orders.changeStatus(number, change.status());
+    }
+
+    /** @param security the request's security @param number the order @param shipment the courier and tracking number @return the order */
+    @PUT
+    @Path("{number}/shipment")
+    public OrderDetails ship(@Context SecurityContext security, @PathParam("number") String number,
+                             @Valid @NotNull ShipmentRequest shipment) {
+        Callers.administrator(security);
+        return orders.ship(number, shipment.carrier(), shipment.trackingNumber());
     }
 }

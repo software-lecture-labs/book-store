@@ -151,11 +151,38 @@ class SalesResourcesTest {
         assertThat(ayse.get("/api/v1/admin/orders").status()).isEqualTo(403);
         assertThat(ayse.put(statusPath, "{\"status\": \"SHIPPED\"}").status()).isEqualTo(403);
 
-        assertThat(admin.put(statusPath, "{\"status\": \"SHIPPED\"}").json().get("status").asText())
+        // Not without a courier and tracking number, whatever the client (ORD-12).
+        assertThat(admin.put(statusPath, "{\"status\": \"SHIPPED\"}").code()).isEqualTo("order.shipment-required");
+        assertThat(admin.put("/api/v1/admin/orders/" + number + "/shipment",
+                "{\"carrier\": \"Aras Kargo\", \"trackingNumber\": \"AR-1\"}").json().get("status").asText())
                 .isEqualTo("SHIPPED");
         assertThat(admin.get("/api/v1/admin/orders?status=SHIPPED").json().get("totalElements").asInt()).isEqualTo(1);
         assertThat(admin.put(statusPath, "{\"status\": \"CREATED\"}").status()).isEqualTo(409);
         assertThat(admin.put(statusPath, "{\"status\": \"LOST\"}").status()).isEqualTo(422);
+    }
+
+    @Test
+    void administratorShipsWithATrackingNumberAndTheCustomerSeesIt() {
+        ayse.post("/api/v1/cart/items", "{\"bookId\": " + dune.id().value() + ", \"quantity\": 1}");
+        String number = ayse.post("/api/v1/orders", placeOrder(shop.defaultAddressId(ayseId))).json()
+                .get("orderNumber").asText();
+        String shipmentPath = "/api/v1/admin/orders/" + number + "/shipment";
+        String shipment = "{\"carrier\": \"Yurtiçi Kargo\", \"trackingNumber\": \"YK-123456\"}";
+
+        assertThat(anonymous.put(shipmentPath, shipment).status()).isEqualTo(401);
+        assertThat(ayse.put(shipmentPath, shipment).status()).isEqualTo(403);
+        assertThat(admin.put(shipmentPath, "{\"carrier\": \"\", \"trackingNumber\": \"YK-1\"}").status()).isEqualTo(400);
+        assertThat(admin.put(shipmentPath, "{\"carrier\": \"Aras\", \"trackingNumber\": \"YK 1\"}").status())
+                .isEqualTo(422);
+
+        var shipped = admin.put(shipmentPath, shipment).json();
+        assertThat(shipped.get("status").asText()).isEqualTo("SHIPPED");
+        assertThat(shipped.get("trackingNumber").asText()).isEqualTo("YK-123456");
+
+        var seen = ayse.get("/api/v1/orders/" + number).json();
+        assertThat(seen.get("carrier").asText()).isEqualTo("Yurtiçi Kargo");
+        assertThat(seen.get("trackingNumber").asText()).isEqualTo("YK-123456");
+        assertThat(admin.put(shipmentPath, shipment).status()).isEqualTo(409);
     }
 
     private static String placeOrder(long addressId) {

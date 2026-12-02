@@ -7,6 +7,7 @@ import com.bookstore.sales.domain.OrderNumber;
 import com.bookstore.sales.domain.OrderRepository;
 import com.bookstore.sales.domain.OrderStatus;
 import com.bookstore.sales.domain.PaymentMethod;
+import com.bookstore.sales.domain.Shipment;
 import com.bookstore.shared.jdbc.JdbcExecutor;
 import com.bookstore.shared.jdbc.RecordRowMapper;
 import com.bookstore.shared.kernel.address.Address;
@@ -29,14 +30,14 @@ import jakarta.inject.Inject;
 
 /**
  * Stores orders in {@code orders} and their lines in {@code order_lines}. Once placed, only an
- * order's status changes, so an update touches the {@code orders} row only.
+ * order's status and shipment change, so an update touches the {@code orders} row only.
  */
 @ApplicationScoped
 public class JdbcOrderRepository implements OrderRepository {
 
     private static final String COLUMNS = "o.id, o.version, o.order_number, o.user_id, o.status, o.payment_method, "
             + "o.shipping_cost, o.placed_at, o.status_changed_at, o.ship_recipient, o.ship_phone, o.ship_line, "
-            + "o.ship_district, o.ship_city, o.ship_postal_code";
+            + "o.ship_district, o.ship_city, o.ship_postal_code, o.carrier, o.tracking_number";
     private static final String NEWEST_FIRST = " ORDER BY o.placed_at DESC, o.id DESC";
 
     private static final RecordRowMapper<OrderRow> ORDERS = RecordRowMapper.of(OrderRow.class);
@@ -102,9 +103,10 @@ public class JdbcOrderRepository implements OrderRepository {
             insert(order);
         } else {
             jdbc.updateVersioned("Order " + order.number(),
-                    "UPDATE orders SET status = ?, status_changed_at = ?, version = version + 1 "
-                            + "WHERE id = ? AND version = ?",
-                    order.status(), order.statusChangedAt(), order.id(), order.version());
+                    "UPDATE orders SET status = ?, status_changed_at = ?, carrier = ?, tracking_number = ?, "
+                            + "version = version + 1 WHERE id = ? AND version = ?",
+                    order.status(), order.statusChangedAt(), order.shipment().map(Shipment::carrier).orElse(null),
+                    order.shipment().map(Shipment::trackingNumber).orElse(null), order.id(), order.version());
             order.markPersisted(order.id(), order.version() + 1);
         }
         return order;
@@ -162,12 +164,14 @@ public class JdbcOrderRepository implements OrderRepository {
     private record OrderRow(long id, int version, String orderNumber, long userId, OrderStatus status,
                             PaymentMethod paymentMethod, Money shippingCost, Instant placedAt,
                             Instant statusChangedAt, String shipRecipient, String shipPhone, String shipLine,
-                            String shipDistrict, String shipCity, String shipPostalCode) {
+                            String shipDistrict, String shipCity, String shipPostalCode, String carrier,
+                            String trackingNumber) {
 
         Order toOrder(List<OrderLine> lines) {
             Address address = new Address(shipRecipient, shipPhone, shipLine, shipDistrict, shipCity, shipPostalCode);
             return Order.reconstitute(OrderId.of(id), version, new OrderNumber(orderNumber), CustomerId.of(userId), lines, address, paymentMethod,
-                    shippingCost, status, placedAt, statusChangedAt);
+                    shippingCost, status, placedAt, statusChangedAt,
+                    carrier == null ? null : new Shipment(carrier, trackingNumber));
         }
     }
 

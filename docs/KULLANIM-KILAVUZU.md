@@ -113,7 +113,7 @@ Düğmeye iki kez basmak ya da bağlantı koptuktan sonra tekrar denemek ikinci 
 
 ### Siparişlerim
 
-Geçmiş siparişleriniz en yenisi üstte listelenir. Birine tıklayınca kitaplar, tutarlar, teslimat adresi, ödeme yöntemi ve **durum** görünür. Siparişin durumunu yönetici ilerletir: **Oluşturuldu → Ödendi → Kargoda → Teslim edildi**, ya da **İptal edildi**.
+Geçmiş siparişleriniz en yenisi üstte listelenir. Birine tıklayınca kitaplar, tutarlar, teslimat adresi, ödeme yöntemi ve **durum** görünür; sipariş kargoya verildiyse **kargo firması** ve **takip numarası** da. Siparişin durumunu yönetici ilerletir: **Oluşturuldu → Ödendi → Kargoda → Teslim edildi**, ya da **İptal edildi**.
 
 ### Hesabım
 
@@ -164,9 +164,11 @@ Bir kitaba yorum yazabilmek için o kitabı satın almış ve siparişin **Tesli
   | Şimdiki durum | Düğmeler |
   | --- | --- |
   | Oluşturuldu | Ödendi olarak işaretle, Siparişi iptal et |
-  | Ödendi | Kargoya verildi, Siparişi iptal et |
+  | Ödendi | Kargo bilgisi formu *(kargo firması ve takip numarası, sonra **Kargoya verildi**)*, Siparişi iptal et |
   | Kargoda | Teslim edildi |
   | Teslim edildi, İptal edildi | *(son durum, değişmez)* |
+
+- Takip numarasında yalnızca harf, rakam ve tire kullanılabilir *(ör. `YK-123456`)*. Girilen kargo firması ve takip numarası siparişin detayında hem yöneticiye hem müşteriye gösterilir ve müşteriye giden kargo bildirimine de eklenir. Takip numarası olmadan sipariş kargoya verilemez.
 
 - **İptal** edilen siparişin kitapları stoğa geri döner. Durum değişikliklerinde müşteriye bildirim gönderilir *(bu sürümde bildirimler sunucu günlüğüne yazılır)*.
 
@@ -190,7 +192,7 @@ Mağazanın neredeyse her parçasını 10 dakikada görmek için:
 2. **Sipariş için giriş yapın** → `ayse@bookstore.local` / `kitap2026`. Sepetiniz hesaba geçer, ödeme sayfası açılır.
 3. **Kredi kartı** seçip siparişi verin. Sipariş **Ödendi** olarak görünür.
 4. **Çıkış yapın**, `admin@bookstore.local` ile girin. **Yönetim → Özet**'te sipariş kargolanmayı bekliyor.
-5. Siparişi açın: **Kargoya verildi**, sonra **Teslim edildi**.
+5. Siparişi açın: kargo firmasını ve takip numarasını girip **Kargoya verildi**, sonra **Teslim edildi**.
 6. **Yönetim → Kitaplar**'da Dune'un stoğunu ve fiyatını değiştirin; bir kitabı satıştan kaldırıp ana sayfada kaybolduğunu görün.
 7. Çıkış yapıp yeniden Ayşe olarak girin. Dune'un sayfasında artık **yorum yazabilirsiniz**; 5 yıldız verin.
 8. Yönetici olarak **Yorumlar**'da yorumu görün; isterseniz kaldırın, puanın kitaptan da düştüğünü görün.

@@ -11,6 +11,7 @@ import com.bookstore.sales.domain.Order;
 import com.bookstore.sales.domain.OrderLine;
 import com.bookstore.sales.domain.OrderStatus;
 import com.bookstore.sales.domain.PaymentMethod;
+import com.bookstore.sales.domain.Shipment;
 import com.bookstore.shared.kernel.error.ValidationException;
 
 import java.util.List;
@@ -37,7 +38,9 @@ final class SalesMapper {
                 order.statusChangedAt(), order.status().name(),
                 order.status().allowedNext().stream().map(OrderStatus::name).collect(Collectors.toSet()),
                 order.lines().stream().map(SalesMapper::lineOf).toList(), order.shippingAddress(),
-                order.paymentMethod().name(), order.subtotal(), order.shippingCost(), order.total());
+                order.paymentMethod().name(), order.subtotal(), order.shippingCost(), order.total(),
+                order.shipment().map(Shipment::carrier).orElse(null),
+                order.shipment().map(Shipment::trackingNumber).orElse(null));
     }
 
     static List<CartNotice> noticesOf(List<CartAdjustment> adjustments) {

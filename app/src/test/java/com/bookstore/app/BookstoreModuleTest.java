@@ -77,7 +77,7 @@ class BookstoreModuleTest {
         assertThat(order.status()).isEqualTo("PAID");
         assertThat(order.total()).isEqualTo(Money.of("700.00"));
         assertThat(bookstore.orders().myOrders(ayseId, PageRequest.first()).totalElements()).isEqualTo(1);
-        bookstore.orderAdmin().changeStatus(order.orderNumber(), "SHIPPED");
+        bookstore.orderAdmin().ship(order.orderNumber(), "Aras Kargo", "AR-1");
         bookstore.orderAdmin().changeStatus(order.orderNumber(), "DELIVERED");
         assertThat(notified).as("placed, paid, shipped, delivered").hasSize(4);
 

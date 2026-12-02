@@ -7,6 +7,7 @@ import com.bookstore.catalog.domain.Language;
 import com.bookstore.sales.api.CartChangedException;
 import com.bookstore.sales.api.PaymentDeclinedException;
 import com.bookstore.sales.application.CheckoutService;
+import com.bookstore.sales.domain.Order;
 import com.bookstore.sales.domain.OrderRequestLog;
 import com.bookstore.sales.domain.OrderStatus;
 import com.bookstore.sales.domain.PaymentMethod;
@@ -99,7 +100,8 @@ class WebPagesTest {
                 WebException.methodNotAllowed("GET", "/").code(), WebException.unsupportedMediaType().code(),
                 // Codes written where they are thrown.
                 "email.taken", "book.inactive", "review.duplicate", "review.not-eligible", "cart.empty",
-                "order.empty-cart", "order.illegal-transition", "request.bad-parameter", "request.malformed-json",
+                "order.empty-cart", "order.illegal-transition", Order.SHIPMENT_REQUIRED, "request.bad-parameter",
+                "request.malformed-json",
                 // Phase 8, the administrator's endpoints (ADR-0021).
                 "book.isbn-taken", "author.in-use", "category.in-use", "category.has-children", "category.name-taken",
                 "customer.admin-protected", "request.unreadable",

@@ -18,6 +18,7 @@ import com.bookstore.sales.domain.OrderStatus;
 import com.bookstore.sales.domain.OrderStatusChanged;
 import com.bookstore.sales.domain.PaymentMethod;
 import com.bookstore.sales.domain.ProductSnapshot;
+import com.bookstore.sales.domain.Shipment;
 import com.bookstore.sales.domain.ShippingPolicy;
 import com.bookstore.shared.jdbc.JdbcExecutor;
 import com.bookstore.shared.kernel.error.ConflictException;
@@ -138,6 +139,21 @@ abstract class SalesRepositoryContract {
         }
 
         @Test
+        void theShipmentIsStoredWithTheStatus() {
+            Order order = place(ayse, TestClock.CLOCK, Map.of(dune, 1));
+            order.markPaid(TestClock.CLOCK);
+            db.orders.save(order);
+            assertThat(db.orders.findById(order.id()).orElseThrow().shipment()).isEmpty();
+
+            order.ship(new Shipment("Yurtiçi Kargo", "YK-123456"), TestClock.CLOCK);
+            db.orders.save(order);
+
+            Order loaded = db.orders.findById(order.id()).orElseThrow();
+            assertThat(loaded.status()).isEqualTo(OrderStatus.SHIPPED);
+            assertThat(loaded.shipment()).contains(new Shipment("Yurtiçi Kargo", "YK-123456"));
+        }
+
+        @Test
         void twoAdministratorsCannotBothChangeTheSameOrder() {
             Order order = place(ayse, TestClock.CLOCK, Map.of(dune, 1));
             Order first = db.orders.findById(order.id()).orElseThrow();
@@ -175,7 +191,7 @@ abstract class SalesRepositoryContract {
             assertThat(db.orders.hasDeliveredBook(ayse.id(), dune.bookId())).isFalse();
 
             order.markPaid(TestClock.CLOCK);
-            order.ship(TestClock.CLOCK);
+            order.ship(new Shipment("Aras Kargo", "AR-1"), TestClock.CLOCK);
             order.deliver(TestClock.CLOCK);
             db.orders.save(order);
 
@@ -231,7 +247,8 @@ abstract class SalesRepositoryContract {
         private final OrderPlaced placed = new OrderPlaced(new OrderNumber("BS-2026-000001"), CustomerId.of(10),
                 Money.of("144.90"), at);
         private final OrderStatusChanged shipped = new OrderStatusChanged(new OrderNumber("BS-2026-000001"),
-                CustomerId.of(10), OrderStatus.PAID, OrderStatus.SHIPPED, at.plusSeconds(60));
+                CustomerId.of(10), OrderStatus.PAID, OrderStatus.SHIPPED, at.plusSeconds(60),
+                new Shipment("Aras Kargo", "AR-2026-1"));
 
         @Test
         void eventsComeBackWholeOldestFirstUntilPublished() {
@@ -239,6 +256,8 @@ abstract class SalesRepositoryContract {
 
             List<OrderEventOutbox.Pending> pending = db.outbox.pending(10);
             assertThat(pending).extracting(OrderEventOutbox.Pending::event).containsExactly(placed, shipped);
+            assertThat(((OrderStatusChanged) pending.get(1).event()).shipment())
+                    .isEqualTo(new Shipment("Aras Kargo", "AR-2026-1"));
             assertThat(db.outbox.pending(1)).hasSize(1);
 
             db.outbox.markPublished(pending.getFirst().id(), at);

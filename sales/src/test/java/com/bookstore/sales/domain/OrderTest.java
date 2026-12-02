@@ -15,6 +15,7 @@ import com.bookstore.shared.kernel.error.AccessDeniedException;
 import com.bookstore.shared.kernel.error.ConflictException;
 import com.bookstore.shared.kernel.error.NotFoundException;
 import com.bookstore.shared.kernel.error.RuleViolationException;
+import com.bookstore.shared.kernel.error.ValidationException;
 import com.bookstore.shared.kernel.identity.BookId;
 import com.bookstore.shared.kernel.identity.CustomerId;
 import com.bookstore.shared.kernel.money.Money;
@@ -145,7 +146,7 @@ class OrderTest {
         Clock later = Clock.offset(CLOCK, Duration.ofHours(1));
 
         order.markPaid(later);
-        order.ship(later);
+        order.ship(new Shipment("Aras Kargo", "AR-1"), later);
         order.deliver(later);
 
         assertThat(order.status()).isEqualTo(OrderStatus.DELIVERED);
@@ -160,7 +161,7 @@ class OrderTest {
         cart.add(dune, 1);
         Order order = place();
 
-        assertThatThrownBy(() -> order.ship(CLOCK))
+        assertThatThrownBy(() -> order.ship(new Shipment("Aras Kargo", "AR-1"), CLOCK))
                 .isInstanceOfSatisfying(ConflictException.class,
                         e -> assertThat(e.code()).isEqualTo(OrderStatus.ILLEGAL_TRANSITION));
         assertThat(order.status()).isEqualTo(OrderStatus.CREATED);
@@ -182,17 +183,61 @@ class OrderTest {
         cart.add(dune, 4);
         Order order = place();
         order.markPaid(CLOCK);
-        order.ship(CLOCK);
+        order.ship(new Shipment("Aras Kargo", "AR-1"), CLOCK);
 
         assertThatThrownBy(() -> order.cancel(CLOCK)).isInstanceOf(ConflictException.class);
         assertThat(order.status()).isEqualTo(OrderStatus.SHIPPED);
     }
 
     @Test
+    void shippingWithACourierKeepsTheTrackingNumber() {
+        cart.add(dune, 1);
+        Order order = place();
+        order.markPaid(CLOCK);
+        order.pullEvents();
+        assertThat(order.shipment()).isEmpty();
+
+        order.ship(new Shipment(" Aras Kargo ", " AR-2026-1 "), CLOCK);
+
+        assertThat(order.status()).isEqualTo(OrderStatus.SHIPPED);
+        assertThat(order.shipment()).contains(new Shipment("Aras Kargo", "AR-2026-1"));
+        // The customer's notification carries the tracking number.
+        assertThat(order.pullEvents()).singleElement()
+                .isInstanceOfSatisfying(OrderStatusChanged.class,
+                        changed -> assertThat(changed.shipment()).isEqualTo(new Shipment("Aras Kargo", "AR-2026-1")));
+    }
+
+    @Test
+    void anOrderShipsOnlyWhenPaidAndWithACourierAndTrackingNumber() {
+        cart.add(dune, 1);
+        Order order = place();
+
+        assertThatThrownBy(() -> order.ship(new Shipment("Aras Kargo", "AR-1"), CLOCK))
+                .isInstanceOf(ConflictException.class);
+        order.markPaid(CLOCK);
+        assertThatThrownBy(() -> order.ship(null, CLOCK))
+                .isInstanceOfSatisfying(RuleViolationException.class,
+                        e -> assertThat(e.code()).isEqualTo(Order.SHIPMENT_REQUIRED));
+        assertThat(order.shipment()).isEmpty();
+        assertThat(order.status()).isEqualTo(OrderStatus.PAID);
+    }
+
+    @Test
+    void aShipmentNeedsACourierAndAWellFormedTrackingNumber() {
+        assertThatThrownBy(() -> new Shipment(" ", "AR-1")).isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> new Shipment("Aras Kargo", null)).isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> new Shipment("Aras Kargo", "AR 1")).isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> new Shipment("Aras Kargo", "A".repeat(Shipment.TRACKING_NUMBER_MAX_LENGTH + 1)))
+                .isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> new Shipment("K".repeat(Shipment.CARRIER_MAX_LENGTH + 1), "AR-1"))
+                .isInstanceOf(ValidationException.class);
+    }
+
+    @Test
     void reconstituteRecomputesTheSubtotal() {
         Order order = Order.reconstitute(OrderId.of(5), 2, NUMBER, CUSTOMER_ID,
                 List.of(new OrderLine(BookId.of(1), "Dune", Money.of("100"), 3)), home(),
-                PaymentMethod.BANK_TRANSFER, Money.ZERO, OrderStatus.SHIPPED, NOW, NOW);
+                PaymentMethod.BANK_TRANSFER, Money.ZERO, OrderStatus.SHIPPED, NOW, NOW, null);
 
         assertThat(order.id()).isEqualTo(OrderId.of(5));
         assertThat(order.version()).isEqualTo(2);

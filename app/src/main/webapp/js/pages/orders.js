@@ -70,7 +70,10 @@ async function showOrder(orderNumber) {
             h('dt', {}, t('orders.status')), h('dd', {}, status(order.status)),
             h('dt', {}, t('orders.date')), h('dd', {}, formatDateTime(order.placedAt)),
             h('dt', {}, t('orders.updated')), h('dd', {}, formatDateTime(order.statusChangedAt)),
-            h('dt', {}, t('checkout.payment')), h('dd', {}, t(`payment.${order.paymentMethod}`))),
+            h('dt', {}, t('checkout.payment')), h('dd', {}, t(`payment.${order.paymentMethod}`)),
+            order.trackingNumber && [
+              h('dt', {}, t('orders.carrier')), h('dd', {}, order.carrier),
+              h('dt', {}, t('orders.trackingNumber')), h('dd', {}, order.trackingNumber)]),
           h('h2', {}, t('checkout.address')),
           h('address', {}, address.recipient, h('br'), address.line, h('br'),
             `${address.district} / ${address.city} ${address.postalCode}`, h('br'), address.phone)),

@@ -9,8 +9,10 @@ import com.bookstore.sales.domain.OrderEventOutbox;
 import com.bookstore.sales.domain.OrderNumber;
 import com.bookstore.sales.domain.OrderRepository;
 import com.bookstore.sales.domain.OrderStatus;
+import com.bookstore.sales.domain.Shipment;
 import com.bookstore.shared.kernel.error.ConflictException;
 import com.bookstore.shared.kernel.error.NotFoundException;
+import com.bookstore.shared.kernel.error.RuleViolationException;
 import com.bookstore.shared.kernel.paging.Page;
 import com.bookstore.shared.kernel.paging.PageRequest;
 import com.bookstore.shared.kernel.transaction.TransactionRunner;
@@ -100,7 +102,9 @@ public class OrderAdminService implements OrderAdminFacade {
      * @param orderNumber the order number
      * @param target      the new status
      * @return the updated order
-     * @throws ConflictException if the change is not allowed from the current status (ORD-6)
+     * @throws ConflictException      if the change is not allowed from the current status (ORD-6)
+     * @throws RuleViolationException {@code order.shipment-required} for {@code SHIPPED}, which needs
+     *                                {@link #ship(String, String, String)} with a courier and tracking number
      */
     @Override
     public OrderDetails changeStatus(String orderNumber, String target) {
@@ -110,11 +114,37 @@ public class OrderAdminService implements OrderAdminFacade {
             Order found = requireOrder(number);
             switch (status) {
                 case PAID -> found.markPaid(clock);
-                case SHIPPED -> found.ship(clock);
+                // Shipping needs a courier and tracking number: PUT …/shipment (ORD-12).
+                case SHIPPED -> throw Order.shipmentRequired(number);
                 case DELIVERED -> found.deliver(clock);
                 case CANCELLED -> cancel(found);
                 case CREATED -> found.status().requireCanMoveTo(OrderStatus.CREATED);
             }
+            Order saved = orders.save(found);
+            outbox.append(found.pullEvents());
+            return saved;
+        });
+        relay.relayQuietly();
+        return SalesMapper.detailsOf(order);
+    }
+
+    /**
+     * Ships a paid order with a courier and tracking number (ORD-12). The customer is notified of the
+     * status change like any other (ORD-9).
+     *
+     * @param orderNumber    the order number
+     * @param carrier        the courier's name
+     * @param trackingNumber the courier's tracking number
+     * @return the updated order
+     * @throws ConflictException if the order is not paid (ORD-6)
+     */
+    @Override
+    public OrderDetails ship(String orderNumber, String carrier, String trackingNumber) {
+        Shipment shipment = new Shipment(carrier, trackingNumber);
+        OrderNumber number = new OrderNumber(orderNumber);
+        Order order = transactions.inTransaction(() -> {
+            Order found = requireOrder(number);
+            found.ship(shipment, clock);
             Order saved = orders.save(found);
             outbox.append(found.pullEvents());
             return saved;

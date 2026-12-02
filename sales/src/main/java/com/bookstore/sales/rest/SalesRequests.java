@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 /**
  * The request bodies of the cart and order endpoints. Bean Validation checks only their format
@@ -47,5 +48,16 @@ public final class SalesRequests {
      * @param status the new status, for example {@code SHIPPED}
      */
     public record StatusChangeRequest(@NotBlank String status) {
+    }
+
+    /**
+     * Body of {@code PUT /api/v1/admin/orders/{number}/shipment} (ORD-12). The domain checks the
+     * allowed characters.
+     *
+     * @param carrier        the courier's name, for example {@code "Yurtiçi Kargo"}
+     * @param trackingNumber the courier's tracking number
+     */
+    public record ShipmentRequest(@NotBlank @Size(max = 60) String carrier,
+                                  @NotBlank @Size(max = 40) String trackingNumber) {
     }
 }

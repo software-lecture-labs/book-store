@@ -6,6 +6,7 @@ import com.bookstore.sales.domain.OrderNumber;
 import com.bookstore.sales.domain.OrderPlaced;
 import com.bookstore.sales.domain.OrderStatus;
 import com.bookstore.sales.domain.OrderStatusChanged;
+import com.bookstore.sales.domain.Shipment;
 import com.bookstore.shared.jdbc.Columns;
 import com.bookstore.shared.jdbc.JdbcExecutor;
 import com.bookstore.shared.kernel.event.DomainEvent;
@@ -41,7 +42,8 @@ public class JdbcOrderEventOutbox implements OrderEventOutbox {
     static final Set<String> EVENT_TYPES = Set.of(ORDER_PLACED, ORDER_STATUS_CHANGED);
 
     private static final String COLUMNS =
-            "id, event_type, order_number, user_id, total, currency, from_status, to_status, occurred_at";
+            "id, event_type, order_number, user_id, total, currency, from_status, to_status, occurred_at, carrier,"
+                    + " tracking_number";
 
     private final JdbcExecutor jdbc;
 
@@ -69,9 +71,12 @@ public class JdbcOrderEventOutbox implements OrderEventOutbox {
                         ORDER_PLACED, placed.orderNumber().value(), customerOf(placed.customerId()),
                         placed.total().amount(), placed.total().currency().getCurrencyCode(), placed.occurredAt());
                 case OrderStatusChanged changed -> jdbc.update("INSERT INTO order_outbox (event_type, order_number,"
-                                + " user_id, from_status, to_status, occurred_at) VALUES (?, ?, ?, ?, ?, ?)",
+                                + " user_id, from_status, to_status, occurred_at, carrier, tracking_number)"
+                                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                         ORDER_STATUS_CHANGED, changed.orderNumber().value(), customerOf(changed.customerId()),
-                        changed.from().name(), changed.to().name(), changed.occurredAt());
+                        changed.from().name(), changed.to().name(), changed.occurredAt(),
+                        changed.shipment() == null ? null : changed.shipment().carrier(),
+                        changed.shipment() == null ? null : changed.shipment().trackingNumber());
                 default -> throw new IllegalArgumentException("Not an order event: " + event);
             }
         }
@@ -106,9 +111,12 @@ public class JdbcOrderEventOutbox implements OrderEventOutbox {
                 yield new OrderPlaced(number, customer,
                         new Money(total, Currency.getInstance(row.getString("currency").strip())), occurredAt);
             }
-            case ORDER_STATUS_CHANGED -> new OrderStatusChanged(number, customer,
-                    OrderStatus.valueOf(row.getString("from_status")), OrderStatus.valueOf(row.getString("to_status")),
-                    occurredAt);
+            case ORDER_STATUS_CHANGED -> {
+                String carrier = row.getString("carrier");
+                yield new OrderStatusChanged(number, customer, OrderStatus.valueOf(row.getString("from_status")),
+                        OrderStatus.valueOf(row.getString("to_status")), occurredAt,
+                        carrier == null ? null : new Shipment(carrier, row.getString("tracking_number")));
+            }
             default -> throw new IllegalStateException("Unknown order event type " + type);
         };
         return new Pending(row.getLong("id"), event);

@@ -85,7 +85,7 @@ public final class SalesShop {
     /** Buys a book and has the order shipped and delivered. */
     public OrderDetails buyAndReceive(CustomerId customerId, FakeCatalog.Item book) {
         OrderDetails order = buy(customerId, book, 1);
-        orderAdmin.changeStatus(order.orderNumber(), "SHIPPED");
+        orderAdmin.ship(order.orderNumber(), "Aras Kargo", "AR-1");
         return orderAdmin.changeStatus(order.orderNumber(), "DELIVERED");
     }
 
