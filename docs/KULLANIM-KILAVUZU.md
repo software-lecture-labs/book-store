@@ -74,6 +74,8 @@ Ana sayfa **Kitaplar**'dır. Üstteki arama kutusu:
 
 - **Ara:** kitap adının, yazar adının ya da ISBN'in bir parçası. Türkçe harfler ve büyük/küçük harf fark etmez *(“calikusu” yazınca “Çalıkuşu” bulunur)*.
 - **Kategori:** bir üst kategori seçilince alt kategorilerdeki kitaplar da gelir.
+- **Yazar:** listede yalnızca satışta kitabı olan yazarlar çıkar.
+- **En düşük fiyat** ve **En yüksek fiyat:** ikisinden birini ya da ikisini birden yazabilirsiniz *(TL, kuruş için nokta: `49.90`)*. En yüksek fiyat en düşükten küçükse arama yapılmaz, bir uyarı görünür.
 - **Dil**, **Sıralama** *(ada göre, fiyat artan/azalan, en yeni, en beğenilen)* ve **Yalnızca stokta olanlar**.
 
 Arama adres çubuğunda saklanır; bağlantıyı paylaşabilir, geri tuşuyla dönebilirsiniz. Tükenen kitaplar listede görünür ama sepete eklenemez.

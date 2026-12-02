@@ -1,5 +1,6 @@
 package com.bookstore.catalog.persistence;
 
+import com.bookstore.catalog.domain.Author;
 import com.bookstore.catalog.domain.AuthorId;
 import com.bookstore.catalog.domain.Book;
 import com.bookstore.catalog.domain.BookRepository;
@@ -17,6 +18,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Books in a map, with an extra index by ISBN. */
 public class InMemoryBookRepository extends InMemoryStore<BookId, Book> implements BookRepository {
@@ -66,6 +69,12 @@ public class InMemoryBookRepository extends InMemoryStore<BookId, Book> implemen
     @Override
     public boolean existsByAuthorId(AuthorId authorId) {
         return all().stream().flatMap(book -> book.authors().stream()).anyMatch(a -> a.id().equals(authorId));
+    }
+
+    @Override
+    public Set<AuthorId> authorIdsOfBooksOnSale() {
+        return all().stream().filter(Book::isActive).flatMap(book -> book.authors().stream())
+                .map(Author::id).collect(Collectors.toUnmodifiableSet());
     }
 
     @Override

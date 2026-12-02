@@ -41,6 +41,7 @@ Book Store, kitap satışı yapan bir web uygulamasıdır. İki hedefi vardır:
 | SRC-2 | Sonuçlar kategori, fiyat aralığı, dil ve stok durumuna göre filtrelenir. | M |
 | SRC-3 | Sonuçlar fiyata, başlığa, yayın yılına ve ortalama puana göre artan/azalan sıralanır. | M |
 | SRC-4 | Arama, filtre ve sıralama birlikte kullanılabilir; sonuç sayfalıdır. | M |
+| SRC-5 | Sonuçlar yazara göre de filtrelenir. Yazar listesi (`GET /authors`) ziyaretçiye açıktır ve yalnızca satışta en az bir kitabı olan yazarları ada göre sıralı verir; böylece seçilen yazar hiçbir zaman boş sonuç vermez. Katalog sayfası yazar ve fiyat aralığı (SRC-2) süzgeçlerini arama formunda gösterir ve adres çubuğunda saklar. | S |
 
 ### 3.3 Sepet (CRT)
 

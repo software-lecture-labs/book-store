@@ -2,10 +2,12 @@ package com.bookstore.app;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.bookstore.catalog.api.AuthorSummary;
 import com.bookstore.catalog.api.BookSearchQuery;
 import com.bookstore.catalog.api.BookSummary;
 import com.bookstore.catalog.application.CatalogService;
 import com.bookstore.catalog.persistence.InMemoryFileStorage;
+import com.bookstore.catalog.persistence.JdbcAuthorRepository;
 import com.bookstore.catalog.persistence.JdbcBookRepository;
 import com.bookstore.catalog.persistence.JdbcCategoryRepository;
 import com.bookstore.shared.jdbc.JdbcExecutor;
@@ -80,8 +82,8 @@ class CatalogPerformanceTest {
         jdbc.batch("INSERT INTO book_authors (book_id, author_id, sort_order) VALUES (?, ?, ?)", links);
 
         JdbcCategoryRepository categoryRepository = new JdbcCategoryRepository(jdbc);
-        catalog = new CatalogService(new JdbcBookRepository(jdbc, categoryRepository), categoryRepository,
-                new InMemoryFileStorage());
+        catalog = new CatalogService(new JdbcBookRepository(jdbc, categoryRepository), new JdbcAuthorRepository(jdbc),
+                categoryRepository, new InMemoryFileStorage());
     }
 
     @Test
@@ -110,6 +112,13 @@ class CatalogPerformanceTest {
         Page<BookSummary> page = measure(() -> catalog.search(query, new PageRequest(3, 20)));
 
         assertThat(page.content()).hasSize(20);
+    }
+
+    @Test
+    void theAuthorsOfferedAsASearchFilter() {
+        List<AuthorSummary> authors = measure(catalog::authors);
+
+        assertThat(authors).isNotEmpty();
     }
 
     /** Runs a query after a warm-up and requires the median time to stay under the limit. */

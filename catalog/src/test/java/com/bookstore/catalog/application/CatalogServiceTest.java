@@ -3,6 +3,7 @@ package com.bookstore.catalog.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.bookstore.catalog.api.AuthorSummary;
 import com.bookstore.catalog.api.BookDetails;
 import com.bookstore.catalog.api.BookSearchQuery;
 import com.bookstore.catalog.api.BookSummary;
@@ -10,6 +11,7 @@ import com.bookstore.catalog.api.CategoryNode;
 import com.bookstore.catalog.domain.Author;
 import com.bookstore.catalog.domain.Book;
 import com.bookstore.shared.kernel.error.NotFoundException;
+import com.bookstore.shared.kernel.error.ValidationException;
 import com.bookstore.shared.kernel.identity.BookId;
 import com.bookstore.shared.kernel.money.Money;
 import com.bookstore.shared.kernel.paging.Page;
@@ -87,6 +89,17 @@ class CatalogServiceTest {
     }
 
     @Test
+    void aPriceRangeThatRunsBackwardsIsRefusedBeforeTheSearch() {
+        BookSearchQuery singlePrice = BookSearchQuery.everything().priced(Money.of("120"), Money.of("120"));
+
+        assertThatThrownBy(() -> BookSearchQuery.everything().priced(Money.of("150"), Money.of("50")))
+                .isInstanceOfSatisfying(ValidationException.class,
+                        e -> assertThat(e.violations()).extracting(ValidationException.Violation::field)
+                                .containsExactly("maxPrice"));
+        assertThat(titles(shop.catalog.search(singlePrice, PageRequest.first()))).containsExactly("Kürk Mantolu Madonna");
+    }
+
+    @Test
     void pagesThroughResults() {
         Page<BookSummary> second = shop.catalog.search(BookSearchQuery.everything(), new PageRequest(1, 3));
 
@@ -133,6 +146,17 @@ class CatalogServiceTest {
 
         assertThat(tree).extracting(CategoryNode::name).containsExactly("Literature", "Science");
         assertThat(tree.getFirst().children()).extracting(CategoryNode::name).containsExactly("Novel", "Poetry");
+    }
+
+    @Test
+    void theAuthorFilterOffersOnlyAuthorsWithABookOnSaleSortedByName() {
+        shop.author("Author Without Books");
+        Book retired = shop.book("Out of Print", "80", 1, shop.novels, shop.author("Retired Author"));
+        retired.deactivate();
+        shop.books.save(retired);
+
+        assertThat(shop.catalog.authors()).extracting(AuthorSummary::name)
+                .containsExactly("Carl Sagan", "Nazım Hikmet", "Sabahattin Ali");
     }
 
     private static List<String> titles(Page<BookSummary> page) {

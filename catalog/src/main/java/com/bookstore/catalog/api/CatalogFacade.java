@@ -42,6 +42,14 @@ public interface CatalogFacade {
     List<CategoryNode> categoryTree();
 
     /**
+     * Returns the authors offered as a catalog search filter (SRC-5): those with at least one book
+     * on sale, so that choosing one never finds nothing.
+     *
+     * @return the authors, sorted by name
+     */
+    List<AuthorSummary> authors();
+
+    /**
      * Returns a book's cover image, if one was uploaded (CAT-2).
      *
      * @param bookId the book
