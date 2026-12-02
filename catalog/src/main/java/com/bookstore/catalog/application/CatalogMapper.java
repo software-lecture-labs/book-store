@@ -46,12 +46,12 @@ final class CatalogMapper {
     }
 
     static AuthorView authorViewOf(Author author) {
-        return new AuthorView(author.id().value(), author.name());
+        return new AuthorView(author.id().value(), author.name(), author.version());
     }
 
     static CategoryNode nodeOf(Category category) {
         return new CategoryNode(category.id().value(), category.name(),
-                category.children().stream().map(CatalogMapper::nodeOf).toList());
+                category.children().stream().map(CatalogMapper::nodeOf).toList(), category.version());
     }
 
     /**

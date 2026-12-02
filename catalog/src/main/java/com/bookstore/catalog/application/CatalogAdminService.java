@@ -199,9 +199,15 @@ public class CatalogAdminService implements CatalogAdminFacade {
     }
 
     @Override
-    public AuthorView renameAuthor(long authorId, String name) {
+    public AuthorView findAuthor(long authorId) {
+        return CatalogMapper.authorViewOf(author(authorId));
+    }
+
+    @Override
+    public AuthorView renameAuthor(long authorId, String name, Integer expectedVersion) {
         return transactions.inTransaction(() -> {
             Author author = author(authorId);
+            requireVersion("Author " + author.id(), author.version(), expectedVersion);
             author.rename(name);
             return CatalogMapper.authorViewOf(authors.save(author));
         });
@@ -227,9 +233,15 @@ public class CatalogAdminService implements CatalogAdminFacade {
     }
 
     @Override
-    public CategoryNode renameCategory(long categoryId, String name) {
+    public CategoryNode findCategory(long categoryId) {
+        return CatalogMapper.nodeOf(category(categoryId));
+    }
+
+    @Override
+    public CategoryNode renameCategory(long categoryId, String name, Integer expectedVersion) {
         return transactions.inTransaction(() -> {
             Category category = category(categoryId);
+            requireVersion("Category " + category.id(), category.version(), expectedVersion);
             category.rename(name);
             return CatalogMapper.nodeOf(categories.save(category));
         });
@@ -270,13 +282,18 @@ public class CatalogAdminService implements CatalogAdminFacade {
     private BookDetails change(BookId bookId, Integer expectedVersion, Consumer<Book> change) {
         return transactions.inTransaction(() -> {
             Book book = load(bookId);
-            if (expectedVersion != null && book.version() != expectedVersion) {
-                throw new ConflictException(ConflictException.CONCURRENT_MODIFICATION, "Book " + bookId
-                        + " is at version " + book.version() + ", not " + expectedVersion);
-            }
+            requireVersion("Book " + bookId, book.version(), expectedVersion);
             change.accept(book);
             return CatalogMapper.detailsOf(books.save(book));
         });
+    }
+
+    /** Refuses a change based on an outdated copy (ADR-0022). */
+    private static void requireVersion(String subject, int current, Integer expected) {
+        if (expected != null && current != expected) {
+            throw new ConflictException(ConflictException.CONCURRENT_MODIFICATION,
+                    subject + " is at version " + current + ", not " + expected);
+        }
     }
 
     private Book load(BookId bookId) {

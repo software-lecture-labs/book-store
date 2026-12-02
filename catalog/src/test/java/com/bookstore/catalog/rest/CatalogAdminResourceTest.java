@@ -98,6 +98,24 @@ class CatalogAdminResourceTest {
     }
 
     @Test
+    void theEntityTagAlsoGuardsAuthorAndCategoryNames() {
+        for (String collection : new String[] {"/api/v1/admin/authors", "/api/v1/admin/categories"}) {
+            JsonNode added = admin.post(collection, "{\"name\": \"Draft\"}").json();
+            String record = collection + "/" + added.get("id").asLong();
+            String tag = "\"" + added.get("version").asInt() + "\"";
+
+            HttpTestClient.Reply first = admin.withHeader("If-Match", tag).put(record, "{\"name\": \"First\"}");
+            assertThat(first.status()).isEqualTo(200);
+            assertThat(first.header("ETag")).isNotEqualTo(tag);
+
+            HttpTestClient.Reply second = admin.withHeader("If-Match", tag).put(record, "{\"name\": \"Second\"}");
+            assertThat(second.status()).isEqualTo(412);
+            assertThat(second.code()).isEqualTo("precondition.failed");
+            assertThat(admin.put(record, "{\"name\": \"Third\"}").status()).isEqualTo(200);
+        }
+    }
+
+    @Test
     void mistakesComeBackAsProblems() {
         assertThat(admin.post("/api/v1/admin/books", "{\"title\": \"\"}").code()).isEqualTo("request.invalid");
         assertThat(admin.post("/api/v1/admin/books", madonna("12345")).code()).isEqualTo("validation.failed");

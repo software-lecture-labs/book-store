@@ -1,6 +1,6 @@
 // Authors and categories (ADM-2): add, rename, and remove those no book uses.
 
-import { api } from '../api.js';
+import { api, ifMatch } from '../api.js';
 import { $, fill, formValues, h } from '../dom.js';
 import { t } from '../i18n.js';
 import { busy, showError, showMessage } from '../layout.js';
@@ -36,7 +36,7 @@ async function showAuthors() {
     fill($('#authors'), authors.length === 0
       ? h('li', { class: 'hint' }, t('admin.noAuthors'))
       : authors.map((author) => editableItem(author.name, t('admin.renameAuthor', { name: author.name }),
-        async (name) => api.put(`/admin/authors/${author.id}`, { name }),
+        async (name) => api.put(`/admin/authors/${author.id}`, { name }, ifMatch(author)),
         async () => api.delete(`/admin/authors/${author.id}`),
         showAuthors)));
   } catch (error) {
@@ -52,7 +52,7 @@ async function showCategories() {
     const items = [];
     const walk = (nodes, depth) => nodes.forEach((node) => {
       const item = editableItem(node.name, t('admin.renameCategory', { name: node.name }),
-        async (name) => api.put(`/admin/categories/${node.id}`, { name }),
+        async (name) => api.put(`/admin/categories/${node.id}`, { name }, ifMatch(node)),
         async () => api.delete(`/admin/categories/${node.id}`),
         showCategories);
       item.style.paddingLeft = `${depth * 1.5}rem`;

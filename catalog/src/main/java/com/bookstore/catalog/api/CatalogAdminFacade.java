@@ -156,13 +156,36 @@ public interface CatalogAdminFacade {
     AuthorView addAuthor(String name);
 
     /**
-     * Renames an author.
+     * Shows one author.
      *
      * @param authorId the author
-     * @param name     the new name
+     * @return the author, with its version
+     * @throws NotFoundException if there is no such author
+     */
+    AuthorView findAuthor(long authorId);
+
+    /**
+     * Renames an author.
+     *
+     * @param authorId      the author
+     * @param name            the new name
+     * @param expectedVersion the version the caller read; {@code null} for no check
+     * @return the changed author
+     * @throws ConflictException {@link ConflictException#CONCURRENT_MODIFICATION} if the author has another
+     *                           version by now (ADR-0022)
+     */
+    AuthorView renameAuthor(long authorId, String name, Integer expectedVersion);
+
+    /**
+     * Renames an author without checking which version the caller read.
+     *
+     * @param authorId the author
+     * @param name the new name
      * @return the changed author
      */
-    AuthorView renameAuthor(long authorId, String name);
+    default AuthorView renameAuthor(long authorId, String name) {
+        return renameAuthor(authorId, name, null);
+    }
 
     /**
      * Removes an author who has no books (ADM-2).
@@ -182,13 +205,36 @@ public interface CatalogAdminFacade {
     CategoryNode addCategory(String name, Long parentId);
 
     /**
-     * Renames a category.
+     * Shows one category.
      *
      * @param categoryId the category
-     * @param name       the new name
-     * @return the changed category, with its subcategories
+     * @return the category, with its version
+     * @throws NotFoundException if there is no such category
      */
-    CategoryNode renameCategory(long categoryId, String name);
+    CategoryNode findCategory(long categoryId);
+
+    /**
+     * Renames a category.
+     *
+     * @param categoryId      the category
+     * @param name            the new name
+     * @param expectedVersion the version the caller read; {@code null} for no check
+     * @return the changed category
+     * @throws ConflictException {@link ConflictException#CONCURRENT_MODIFICATION} if the category has another
+     *                           version by now (ADR-0022)
+     */
+    CategoryNode renameCategory(long categoryId, String name, Integer expectedVersion);
+
+    /**
+     * Renames a category without checking which version the caller read.
+     *
+     * @param categoryId the category
+     * @param name the new name
+     * @return the changed category
+     */
+    default CategoryNode renameCategory(long categoryId, String name) {
+        return renameCategory(categoryId, name, null);
+    }
 
     /**
      * Removes a category without books and subcategories (ADM-2).
