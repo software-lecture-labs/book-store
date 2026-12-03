@@ -27,6 +27,9 @@ import java.util.Optional;
  * sold, copies titles and prices and works out the totals. Taking the copies out of stock is the
  * catalog's job; the application layer asks for it in the same transaction. After that only the
  * order's {@link OrderStatus status} changes, following the allowed transitions.
+ *
+ * <p>A {@link Coupon} used at checkout takes a percentage off the price of the books (ORD-13); the
+ * order keeps its code and the amount taken off.
  */
 public class Order extends Entity<OrderId> {
 
@@ -47,10 +50,12 @@ public class Order extends Entity<OrderId> {
     private final Instant placedAt;
     private Instant statusChangedAt;
     private Shipment shipment;
+    private final String couponCode;
+    private final Money discount;
 
     private Order(OrderNumber number, CustomerId customerId, List<OrderLine> lines, Address shippingAddress,
                   PaymentMethod paymentMethod, Money shippingCost, OrderStatus status, Instant placedAt,
-                  Instant statusChangedAt) {
+                  Instant statusChangedAt, String couponCode, Money discount) {
         this.number = Guard.requireNonNull(number, "orderNumber");
         Guard.requireNonNull(customerId, "customerId");
         this.customerId = customerId;
@@ -63,6 +68,11 @@ public class Order extends Entity<OrderId> {
         this.placedAt = Guard.requireNonNull(placedAt, "placedAt");
         this.statusChangedAt = Guard.requireNonNull(statusChangedAt, "statusChangedAt");
         this.subtotal = Money.sum(this.lines.stream().map(OrderLine::lineTotal));
+        this.couponCode = couponCode;
+        this.discount = Guard.requireNonNull(discount, "discount");
+        Guard.require(!discount.isNegative() && subtotal.isAtLeast(discount), "discount",
+                "must be between zero and the price of the books");
+        Guard.require(couponCode != null || discount.isZero(), "discount", "needs a coupon");
     }
 
     /**
@@ -87,6 +97,28 @@ public class Order extends Entity<OrderId> {
     public static Order place(OrderNumber number, CustomerId customerId, Cart cart, Map<BookId, ProductSnapshot> products,
                               Address shippingAddress, PaymentMethod paymentMethod,
                               ShippingPolicy shippingPolicy, Clock clock) {
+        return place(number, customerId, cart, products, shippingAddress, paymentMethod, shippingPolicy, null, clock);
+    }
+
+    /**
+     * Places an order for everything in a customer's cart, with a discount coupon (ORD-13). The
+     * shipping cost is worked out on the price of the books before the discount.
+     *
+     * @param number          the new order's number
+     * @param customerId      the customer placing the order
+     * @param cart            the customer's cart, not empty
+     * @param products        every book in the cart as currently offered, keyed by id
+     * @param shippingAddress where to deliver
+     * @param paymentMethod   how the customer pays
+     * @param shippingPolicy  the rule for the shipping cost
+     * @param coupon          the coupon to use, or {@code null} for none
+     * @param clock           the clock giving the order time
+     * @return the order, not yet stored, with an {@link OrderPlaced} event raised
+     * @throws RuleViolationException if the coupon expired or was switched off
+     */
+    public static Order place(OrderNumber number, CustomerId customerId, Cart cart, Map<BookId, ProductSnapshot> products,
+                              Address shippingAddress, PaymentMethod paymentMethod,
+                              ShippingPolicy shippingPolicy, Coupon coupon, Clock clock) {
         Guard.requireNonNull(cart, "cart");
         if (cart.isEmpty()) {
             throw new RuleViolationException(EMPTY_CART, "Cannot place an order with an empty cart");
@@ -105,11 +137,13 @@ public class Order extends Entity<OrderId> {
             lines.add(OrderLine.of(product, item.quantity()));
         }
 
-        Money subtotal = Money.sum(lines.stream().map(OrderLine::lineTotal));
-        Money shippingCost = Guard.requireNonNull(shippingPolicy, "shippingPolicy").costFor(subtotal);
+        if (coupon != null) {
+            coupon.requireUsable(clock);
+        }
+        OrderTotals totals = OrderTotals.of(Money.sum(lines.stream().map(OrderLine::lineTotal)), shippingPolicy, coupon);
         Instant now = Instant.now(clock);
-        Order order = new Order(number, customerId, lines, shippingAddress, paymentMethod, shippingCost,
-                OrderStatus.CREATED, now, now);
+        Order order = new Order(number, customerId, lines, shippingAddress, paymentMethod, totals.shippingCost(),
+                OrderStatus.CREATED, now, now, coupon == null ? null : coupon.code(), totals.discount());
         order.raise(new OrderPlaced(number, customerId, order.total(), now));
         return order;
     }
@@ -129,13 +163,16 @@ public class Order extends Entity<OrderId> {
      * @param placedAt        when the order was placed
      * @param statusChangedAt when the status last changed
      * @param shipment        the courier and tracking number, or {@code null} if none was recorded
+     * @param couponCode      the coupon used, or {@code null}
+     * @param discount        the amount the coupon took off; zero without a coupon
      * @return the order
      */
     public static Order reconstitute(OrderId id, int version, OrderNumber number, CustomerId customerId, List<OrderLine> lines,
                                 Address shippingAddress, PaymentMethod paymentMethod, Money shippingCost,
-                                OrderStatus status, Instant placedAt, Instant statusChangedAt, Shipment shipment) {
+                                OrderStatus status, Instant placedAt, Instant statusChangedAt, Shipment shipment,
+                                String couponCode, Money discount) {
         Order order = new Order(number, customerId, lines, shippingAddress, paymentMethod, shippingCost, status,
-                placedAt, statusChangedAt);
+                placedAt, statusChangedAt, couponCode, discount);
         order.shipment = shipment;
         order.markPersisted(id, version);
         return order;
@@ -178,9 +215,24 @@ public class Order extends Entity<OrderId> {
         return shippingCost;
     }
 
-    /** @return the amount to pay: subtotal plus shipping */
+    /** @return the code of the coupon used at checkout, if any (ORD-13) */
+    public Optional<String> couponCode() {
+        return Optional.ofNullable(couponCode);
+    }
+
+    /** @return the amount the coupon took off the price of the books; zero without a coupon */
+    public Money discount() {
+        return discount;
+    }
+
+    /** @return the amount to pay: subtotal minus the discount, plus shipping */
     public Money total() {
-        return subtotal.plus(shippingCost);
+        return totals().total();
+    }
+
+    /** @return the order's amounts */
+    public OrderTotals totals() {
+        return new OrderTotals(subtotal, discount, shippingCost);
     }
 
     /** @return the current status */

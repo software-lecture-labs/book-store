@@ -16,9 +16,9 @@ import org.junit.jupiter.api.Test;
 class DomainExceptionKindTest {
 
     @Test
-    void theKindsAreTheFourTheHttpLayerMaps() {
+    void theKindsAreTheFiveTheHttpLayerMaps() {
         assertThat(Arrays.stream(Kind.values()).map(Kind::name))
-                .containsExactly("NOT_FOUND", "CONFLICT", "RULE_VIOLATION", "FORBIDDEN");
+                .containsExactly("NOT_FOUND", "CONFLICT", "RULE_VIOLATION", "FORBIDDEN", "TOO_MANY_ATTEMPTS");
     }
 
     @Test
@@ -28,6 +28,8 @@ class DomainExceptionKindTest {
         assertThat(new RuleViolationException("order.empty-cart", "empty").kind()).isEqualTo(Kind.RULE_VIOLATION);
         assertThat(new ValidationException("price", "must be positive").kind()).isEqualTo(Kind.RULE_VIOLATION);
         assertThat(new AccessDeniedException("not yours").kind()).isEqualTo(Kind.FORBIDDEN);
+        assertThat(new TooManyAttemptsException("coupon.too-many-attempts", "wait").kind())
+                .isEqualTo(Kind.TOO_MANY_ATTEMPTS);
     }
 
     @Test

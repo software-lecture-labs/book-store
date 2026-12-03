@@ -252,3 +252,8 @@ select[multiple] { min-height: 8rem; }
   background: var(--accent); color: var(--accent-ink); text-decoration: none; }
 .skip-link:focus { top: .5rem; }
 main:focus { outline: none; }
+
+/* The discount code at checkout (ORD-13). */
+.coupon { margin-top: 1rem; }
+.coupon-row { display: flex; gap: .5rem; }
+.coupon-row input { flex: 1; min-width: 0; }

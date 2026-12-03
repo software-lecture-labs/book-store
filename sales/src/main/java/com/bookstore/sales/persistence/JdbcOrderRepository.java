@@ -37,7 +37,7 @@ public class JdbcOrderRepository implements OrderRepository {
 
     private static final String COLUMNS = "o.id, o.version, o.order_number, o.user_id, o.status, o.payment_method, "
             + "o.shipping_cost, o.placed_at, o.status_changed_at, o.ship_recipient, o.ship_phone, o.ship_line, "
-            + "o.ship_district, o.ship_city, o.ship_postal_code, o.carrier, o.tracking_number";
+            + "o.ship_district, o.ship_city, o.ship_postal_code, o.carrier, o.tracking_number, o.coupon_code, o.discount";
     private static final String NEWEST_FIRST = " ORDER BY o.placed_at DESC, o.id DESC";
 
     private static final RecordRowMapper<OrderRow> ORDERS = RecordRowMapper.of(OrderRow.class);
@@ -116,10 +116,10 @@ public class JdbcOrderRepository implements OrderRepository {
         Address a = order.shippingAddress();
         long id = jdbc.insert("INSERT INTO orders (order_number, user_id, status, payment_method, shipping_cost, "
                         + "placed_at, status_changed_at, ship_recipient, ship_phone, ship_line, ship_district, ship_city, "
-                        + "ship_postal_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        + "ship_postal_code, coupon_code, discount) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 order.number().value(), order.customerId(), order.status(), order.paymentMethod(),
                 order.shippingCost(), order.placedAt(), order.statusChangedAt(), a.recipient(), a.phone(), a.line(),
-                a.district(), a.city(), a.postalCode());
+                a.district(), a.city(), a.postalCode(), order.couponCode(), order.discount());
         order.markPersisted(OrderId.of(id), 0);
 
         List<Object[]> rows = new ArrayList<>();
@@ -165,13 +165,13 @@ public class JdbcOrderRepository implements OrderRepository {
                             PaymentMethod paymentMethod, Money shippingCost, Instant placedAt,
                             Instant statusChangedAt, String shipRecipient, String shipPhone, String shipLine,
                             String shipDistrict, String shipCity, String shipPostalCode, String carrier,
-                            String trackingNumber) {
+                            String trackingNumber, String couponCode, Money discount) {
 
         Order toOrder(List<OrderLine> lines) {
             Address address = new Address(shipRecipient, shipPhone, shipLine, shipDistrict, shipCity, shipPostalCode);
             return Order.reconstitute(OrderId.of(id), version, new OrderNumber(orderNumber), CustomerId.of(userId), lines, address, paymentMethod,
                     shippingCost, status, placedAt, statusChangedAt,
-                    carrier == null ? null : new Shipment(carrier, trackingNumber));
+                    carrier == null ? null : new Shipment(carrier, trackingNumber), couponCode, discount);
         }
     }
 

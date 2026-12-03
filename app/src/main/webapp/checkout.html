@@ -36,6 +36,14 @@
     <section class="panel">
       <h2 data-i18n="checkout.summary"></h2>
       <div id="summary"></div>
+      <div class="field coupon">
+        <label for="couponCode" data-i18n="checkout.coupon"></label>
+        <div class="coupon-row">
+          <input id="couponCode" name="couponCode" maxlength="20" autocomplete="off" spellcheck="false">
+          <button type="button" id="apply-coupon" class="secondary" data-i18n="checkout.applyCoupon"></button>
+        </div>
+        <p id="coupon-status" class="hint" role="status"></p>
+      </div>
       <div class="actions"><button type="submit" data-i18n="checkout.place"></button></div>
     </section>
   </form>

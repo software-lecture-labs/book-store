@@ -71,7 +71,7 @@ graph TD
 | `shared-web` | İş modüllerinin `rest` paketlerinin kullandığı, elle yazılmış HTTP sınırı *(ADR-0019)*; Faz 6'da JAX-RS'e devredilir | `HttpApi`, `Routes`, `WebRequest`, `Json`, `RequestValidator`, `ProblemMapper`, `Caller` |
 | `catalog` | Satılan kitaplar, stokları ve puan özetleri | `Book`, `Author`, `Category`, `Isbn`, `Stock`, `RatingSummary`; api: `StockFacade`, `RatingFacade`, `BookOffer` |
 | `customer` | Kayıtlı kullanıcılar, roller, adres defteri, favori kitaplar | `Customer`, `Email`, `PersonName`, `SavedAddress`, `PasswordPolicy`, `FavoritePolicy`; port: `BookCatalog` *(adaptörü `app`'te, ADR-0025)*; api: `CustomerDirectory`, `FavoriteFacade` |
-| `sales` | Sepet, sipariş verme, ödeme, sipariş durumları | `Cart`, `Order`, `OrderStatus`, `OrderNumber`, `ProductSnapshot`, `ShippingPolicy`; api: `PurchaseHistory` |
+| `sales` | Sepet, sipariş verme, ödeme, sipariş durumları, indirim kuponları | `Cart`, `Order`, `OrderStatus`, `OrderNumber`, `ProductSnapshot`, `ShippingPolicy`, `Coupon`, `OrderTotals`, `StoreCalendar`; api: `PurchaseHistory`, `CouponFacade`, `CheckoutQuote` |
 | `review` | Yorum, puanlama ve puan dağılımı | `Review`, `Rating`, `RatingDistribution` |
 | `app` | Giriş noktası: nesneleri bağlar, migration'ları çalıştırır, arayüzü sunar | `BookstoreModule` *(elle yazılmış composition root)*; Faz 6'da `BookstoreWiring`, `BookstoreStartup` |
 | `quality/architecture-tests` | Mimari kuralların ArchUnit testleri | Modül sınırı, paket matrisi, domain, kodlama, application, olay ve persistence kuralları |

@@ -22,6 +22,7 @@ import com.bookstore.shared.kernel.money.Money;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.Year;
 import java.util.HashMap;
 import java.util.List;
@@ -57,6 +58,42 @@ class OrderTest {
         assertThat(order.totalQuantity()).isEqualTo(3);
         assertThat(order.contains(BookId.of(2))).isTrue();
         assertThat(order.isOwnedBy(CUSTOMER_ID)).isTrue();
+    }
+
+    @Test
+    void aCouponLowersTheTotalAndShippingFollowsThePriceBeforeTheDiscount() {
+        cart.add(dune, 5);
+        Coupon coupon = Coupon.create("KITAP20", 20, LocalDate.of(2026, 12, 31));
+
+        Order order = Order.place(NUMBER, CUSTOMER_ID, cart, products, home(), PaymentMethod.CREDIT_CARD,
+                ShippingPolicy.standard(), coupon, CLOCK);
+
+        assertThat(order.couponCode()).contains("KITAP20");
+        assertThat(order.discount()).isEqualTo(Money.of("100.00"));
+        assertThat(order.shippingCost()).isEqualTo(Money.ZERO);
+        assertThat(order.total()).isEqualTo(Money.of("400.00"));
+        assertThat(place().couponCode()).isEmpty();
+    }
+
+    @Test
+    void anExpiredCouponCannotBeUsed() {
+        cart.add(dune, 1);
+        Coupon expired = Coupon.create("DUNKU-KUPON", 10, LocalDate.of(2026, 11, 13));
+
+        assertThatThrownBy(() -> Order.place(NUMBER, CUSTOMER_ID, cart, products, home(), PaymentMethod.CREDIT_CARD,
+                ShippingPolicy.standard(), expired, CLOCK)).isInstanceOf(RuleViolationException.class);
+    }
+
+    @Test
+    void aStoredDiscountNeedsACouponAndCannotExceedThePriceOfTheBooks() {
+        List<OrderLine> lines = List.of(new OrderLine(BookId.of(1), "Dune", Money.of("100"), 1));
+
+        assertThatThrownBy(() -> Order.reconstitute(OrderId.of(5), 0, NUMBER, CUSTOMER_ID, lines, home(),
+                PaymentMethod.BANK_TRANSFER, Money.ZERO, OrderStatus.CREATED, NOW, NOW, null, null, Money.of("1.00")))
+                .isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> Order.reconstitute(OrderId.of(5), 0, NUMBER, CUSTOMER_ID, lines, home(),
+                PaymentMethod.BANK_TRANSFER, Money.ZERO, OrderStatus.CREATED, NOW, NOW, null, "X", Money.of("100.01")))
+                .isInstanceOf(ValidationException.class);
     }
 
     @Test
@@ -237,7 +274,7 @@ class OrderTest {
     void reconstituteRecomputesTheSubtotal() {
         Order order = Order.reconstitute(OrderId.of(5), 2, NUMBER, CUSTOMER_ID,
                 List.of(new OrderLine(BookId.of(1), "Dune", Money.of("100"), 3)), home(),
-                PaymentMethod.BANK_TRANSFER, Money.ZERO, OrderStatus.SHIPPED, NOW, NOW, null);
+                PaymentMethod.BANK_TRANSFER, Money.ZERO, OrderStatus.SHIPPED, NOW, NOW, null, null, Money.ZERO);
 
         assertThat(order.id()).isEqualTo(OrderId.of(5));
         assertThat(order.version()).isEqualTo(2);

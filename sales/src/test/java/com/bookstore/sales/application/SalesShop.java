@@ -8,6 +8,8 @@ import com.bookstore.sales.domain.OrderNumber;
 import com.bookstore.sales.domain.PaymentGateway;
 import com.bookstore.sales.domain.ShippingPolicy;
 import com.bookstore.sales.persistence.InMemoryCartRepository;
+import com.bookstore.sales.persistence.InMemoryCouponAttempts;
+import com.bookstore.sales.persistence.InMemoryCouponRepository;
 import com.bookstore.sales.persistence.InMemoryOrderNumberSequence;
 import com.bookstore.sales.persistence.InMemoryOrderEventOutbox;
 import com.bookstore.sales.persistence.InMemoryOrderRepository;
@@ -52,10 +54,14 @@ public final class SalesShop {
     public final InMemoryOrderEventOutbox outbox = new InMemoryOrderEventOutbox();
     public final OrderEventRelay relay = new OrderEventRelay(outbox, events, transactions, CLOCK);
     public final ShippingPolicy shipping = ShippingPolicy.standard();
+    public final InMemoryCouponRepository couponRepository = new InMemoryCouponRepository();
+    public final InMemoryCouponAttempts couponAttempts = new InMemoryCouponAttempts();
+    public final CouponRedemption redemption = new CouponRedemption(couponRepository, couponAttempts, transactions, CLOCK);
 
     public final CartService cart = new CartService(catalog, carts, shipping, transactions);
     public final CheckoutService checkout = new CheckoutService(customers, carts, catalog, orders, orderNumbers,
-            requests, payments, shipping, transactions, outbox, relay, CLOCK);
+            requests, payments, shipping, couponRepository, redemption, transactions, outbox, relay, CLOCK);
+    public final CouponService coupons = new CouponService(couponRepository, transactions, CLOCK);
     public final OrderService myOrders = new OrderService(orders);
     public final OrderAdminService orderAdmin = new OrderAdminService(orders, catalog, transactions, outbox, relay, CLOCK);
     public final PurchaseHistoryService purchases = new PurchaseHistoryService(orders);

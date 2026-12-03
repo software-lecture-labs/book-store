@@ -34,7 +34,7 @@ public final class ProblemMapper {
      * Returns the HTTP status of a business error.
      *
      * @param kind the error's kind
-     * @return 404, 409, 422 or 403
+     * @return 404, 409, 422, 403 or 429
      */
     public static int statusOf(DomainException.Kind kind) {
         return switch (kind) {
@@ -42,6 +42,7 @@ public final class ProblemMapper {
             case CONFLICT -> HttpStatus.CONFLICT;
             case RULE_VIOLATION -> HttpStatus.UNPROCESSABLE_CONTENT;
             case FORBIDDEN -> HttpStatus.FORBIDDEN;
+            case TOO_MANY_ATTEMPTS -> HttpStatus.TOO_MANY_REQUESTS;
         };
     }
 

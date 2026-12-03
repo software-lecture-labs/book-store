@@ -9,6 +9,8 @@ import com.bookstore.customer.domain.PasswordReset;
 import com.bookstore.sales.api.CartChangedException;
 import com.bookstore.sales.api.PaymentDeclinedException;
 import com.bookstore.sales.application.CheckoutService;
+import com.bookstore.sales.application.CouponRedemption;
+import com.bookstore.sales.domain.Coupon;
 import com.bookstore.sales.domain.Order;
 import com.bookstore.sales.domain.OrderRequestLog;
 import com.bookstore.sales.domain.OrderStatus;
@@ -113,7 +115,9 @@ class WebPagesTest {
                 WebException.preconditionFailed().code(), ConflictException.CONCURRENT_MODIFICATION,
                 CheckoutService.KEY_REUSED, OrderRequestLog.DUPLICATE_KEY,
                 // Favorite books (ACC-10).
-                FavoritePolicy.LIMIT_REACHED));
+                FavoritePolicy.LIMIT_REACHED,
+                // Discount coupons (ORD-13).
+                Coupon.INVALID, Coupon.CODE_TAKEN, CouponRedemption.TOO_MANY_ATTEMPTS));
         codes.forEach(code -> assertThat(turkish).as(code).containsKey("problem." + code));
     }
 

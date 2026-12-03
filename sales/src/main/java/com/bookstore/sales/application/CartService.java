@@ -8,6 +8,7 @@ import com.bookstore.sales.api.GuestCart;
 import com.bookstore.sales.domain.Cart;
 import com.bookstore.sales.domain.CartAdjustment;
 import com.bookstore.sales.domain.CartRepository;
+import com.bookstore.sales.domain.OrderTotals;
 import com.bookstore.sales.domain.ProductSnapshot;
 import com.bookstore.sales.domain.ShippingPolicy;
 import com.bookstore.shared.kernel.error.NotFoundException;
@@ -189,8 +190,9 @@ public class CartService implements CartFacade {
                 })
                 .toList();
         Money subtotal = Money.sum(lines.stream().map(CartView.Line::lineTotal));
-        Money shipping = lines.isEmpty() ? Money.ZERO : shippingPolicy.costFor(subtotal);
-        return new CartView(lines, subtotal, shipping, subtotal.plus(shipping), cart.totalQuantity(),
+        OrderTotals totals = lines.isEmpty() ? new OrderTotals(subtotal, Money.ZERO, Money.ZERO)
+                : OrderTotals.of(subtotal, shippingPolicy, null);
+        return new CartView(lines, totals.subtotal(), totals.shippingCost(), totals.total(), cart.totalQuantity(),
                 SalesMapper.noticesOf(adjustments));
     }
 }

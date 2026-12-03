@@ -4,18 +4,22 @@ import com.bookstore.catalog.api.StockFacade;
 import com.bookstore.customer.api.CustomerDirectory;
 import com.bookstore.sales.api.CartChangedException;
 import com.bookstore.sales.api.CheckoutFacade;
+import com.bookstore.sales.api.CheckoutQuote;
 import com.bookstore.sales.api.OrderDetails;
 import com.bookstore.sales.api.PaymentDeclinedException;
 import com.bookstore.sales.api.PlaceOrderCommand;
 import com.bookstore.sales.domain.Cart;
 import com.bookstore.sales.domain.CartAdjustment;
 import com.bookstore.sales.domain.CartRepository;
+import com.bookstore.sales.domain.Coupon;
+import com.bookstore.sales.domain.CouponRepository;
 import com.bookstore.sales.domain.Order;
 import com.bookstore.sales.domain.OrderEventOutbox;
 import com.bookstore.sales.domain.OrderNumberSequence;
 import com.bookstore.sales.domain.OrderRepository;
 import com.bookstore.sales.domain.OrderRequest;
 import com.bookstore.sales.domain.OrderRequestLog;
+import com.bookstore.sales.domain.OrderTotals;
 import com.bookstore.sales.domain.PaymentGateway.PaymentResult;
 import com.bookstore.sales.domain.PaymentGateway;
 import com.bookstore.sales.domain.PaymentMethod;
@@ -40,7 +44,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 /**
- * Turns a customer's cart into an order (ORD-1 to ORD-5, ORD-9 to ORD-11).
+ * Turns a customer's cart into an order (ORD-1 to ORD-5, ORD-9 to ORD-11), with a discount coupon
+ * if the customer typed one (ORD-13).
  *
  * <p>Checkout runs in two transactions (ADR-0014):
  *
@@ -73,6 +78,8 @@ public class CheckoutService implements CheckoutFacade {
     private final OrderRequestLog requests;
     private final PaymentGateway paymentGateway;
     private final ShippingPolicy shippingPolicy;
+    private final CouponRepository coupons;
+    private final CouponRedemption redemption;
     private final TransactionRunner transactions;
     private final OrderEventOutbox outbox;
     private final OrderEventRelay relay;
@@ -89,6 +96,8 @@ public class CheckoutService implements CheckoutFacade {
      * @param requests       remembers which order each idempotency key led to
      * @param paymentGateway charges cards
      * @param shippingPolicy the rule for the shipping cost
+     * @param coupons        the discount coupons
+     * @param redemption     checks the coupon codes customers type and limits guessing
      * @param transactions   runs work in a transaction
      * @param outbox         keeps the events of a stored order in its transaction
      * @param relay          hands the events on once the order is stored
@@ -98,7 +107,8 @@ public class CheckoutService implements CheckoutFacade {
     public CheckoutService(CustomerDirectory customers, CartRepository carts, StockFacade stock,
                            OrderRepository orders, OrderNumberSequence orderNumbers, OrderRequestLog requests,
                            PaymentGateway paymentGateway,
-                           ShippingPolicy shippingPolicy, TransactionRunner transactions,
+                           ShippingPolicy shippingPolicy, CouponRepository coupons, CouponRedemption redemption,
+                           TransactionRunner transactions,
                            OrderEventOutbox outbox, OrderEventRelay relay, Clock clock) {
         this.customers = customers;
         this.carts = carts;
@@ -108,6 +118,8 @@ public class CheckoutService implements CheckoutFacade {
         this.requests = requests;
         this.paymentGateway = paymentGateway;
         this.shippingPolicy = shippingPolicy;
+        this.coupons = coupons;
+        this.redemption = redemption;
         this.transactions = transactions;
         this.outbox = outbox;
         this.relay = relay;
@@ -116,7 +128,7 @@ public class CheckoutService implements CheckoutFacade {
 
     /** For the CDI container's client proxy only; never called by the application. */
     protected CheckoutService() {
-        this(null, null, null, null, null, null, null, null, null, null, null, null);
+        this(null, null, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     /**
@@ -130,25 +142,29 @@ public class CheckoutService implements CheckoutFacade {
      * @throws CartChangedException     if the cart had to be corrected; nothing was ordered
      * @throws RuleViolationException   if the cart is empty
      * @throws ValidationException      if the payment method is unknown
+     * @throws RuleViolationException   {@code coupon.invalid} if the coupon does not exist, has expired or is off
      * @throws PaymentDeclinedException if the card was refused; nothing was ordered
      * @throws NotFoundException        if the customer or the address does not exist
      */
     @Override
     public OrderDetails placeOrder(PlaceOrderCommand command) {
         PaymentMethod paymentMethod = SalesMapper.paymentMethodOf(command.paymentMethod());
-        String fingerprint = OrderRequest.fingerprintOf(command.addressId(), paymentMethod);
+        String couponCode = isBlank(command.couponCode())
+                ? null : CouponRedemption.normaliseOrInvalid(command.couponCode());
+        String fingerprint = OrderRequest.fingerprintOf(command.addressId(), paymentMethod, couponCode);
         Optional<OrderDetails> earlier = earlierAnswer(command, fingerprint);
         if (earlier.isPresent()) {
             return earlier.get();
         }
-        List<CartAdjustment> adjustments = transactions.inTransaction(() -> reconcileCart(command.customerId()));
-        if (!adjustments.isEmpty()) {
-            throw new CartChangedException(SalesMapper.noticesOf(adjustments));
+        if (couponCode != null) {
+            // Outside the order's transaction: the try stays counted even if the order fails.
+            redemption.redeem(command.customerId(), couponCode);
         }
+        requireUnchangedCart(command.customerId());
 
         Order order;
         try {
-            order = transactions.inTransaction(() -> place(command, paymentMethod, fingerprint));
+            order = transactions.inTransaction(() -> place(command, paymentMethod, couponCode, fingerprint));
         } catch (DomainException failure) {
             // The same key may have arrived twice at once. If the first request committed while this
             // one ran, this one fails on the key, or earlier on the cart the first one emptied; either
@@ -161,6 +177,33 @@ public class CheckoutService implements CheckoutFacade {
 
         relay.relayQuietly();
         return SalesMapper.detailsOf(order);
+    }
+
+    @Override
+    public CheckoutQuote quote(CustomerId customerId, String couponCode) {
+        Coupon coupon = isBlank(couponCode) ? null : redemption.redeem(customerId, couponCode);
+        requireUnchangedCart(customerId);
+        return transactions.inTransaction(() -> {
+            Cart cart = cartOf(customerId);
+            if (cart.isEmpty()) {
+                throw new RuleViolationException(Order.EMPTY_CART, "Cannot price an empty cart");
+            }
+            Map<BookId, ProductSnapshot> products = Products.load(stock, cart.bookIds());
+            OrderTotals totals = OrderTotals.of(cart.subtotal(bookId -> products.get(bookId).unitPrice()),
+                    shippingPolicy, coupon);
+            return SalesMapper.quoteOf(totals, coupon);
+        });
+    }
+
+    private void requireUnchangedCart(CustomerId customerId) {
+        List<CartAdjustment> adjustments = transactions.inTransaction(() -> reconcileCart(customerId));
+        if (!adjustments.isEmpty()) {
+            throw new CartChangedException(SalesMapper.noticesOf(adjustments));
+        }
+    }
+
+    private static boolean isBlank(String text) {
+        return text == null || text.isBlank();
     }
 
     private List<CartAdjustment> reconcileCart(CustomerId customerId) {
@@ -194,7 +237,9 @@ public class CheckoutService implements CheckoutFacade {
         });
     }
 
-    private Order place(PlaceOrderCommand command, PaymentMethod paymentMethod, String fingerprint) {
+    private Order place(PlaceOrderCommand command, PaymentMethod paymentMethod, String couponCode, String fingerprint) {
+        Coupon coupon = couponCode == null ? null
+                : coupons.findByCode(couponCode).orElseThrow(() -> Coupon.invalid(couponCode));
         Address address = customers.shippingAddress(command.customerId(), command.addressId());
         Cart cart = cartOf(command.customerId());
         Map<BookId, ProductSnapshot> products = Products.load(stock, cart.bookIds());
@@ -206,7 +251,7 @@ public class CheckoutService implements CheckoutFacade {
         }
 
         Order order = Order.place(orderNumbers.next(Year.now(clock)), command.customerId(), cart, products, address,
-                paymentMethod, shippingPolicy, clock);
+                paymentMethod, shippingPolicy, coupon, clock);
         if (command.idempotencyKey() != null) {
             // Before the payment: a concurrent repeat waits here and then fails instead of paying twice.
             requests.record(new OrderRequest(command.customerId(), command.idempotencyKey(), fingerprint,

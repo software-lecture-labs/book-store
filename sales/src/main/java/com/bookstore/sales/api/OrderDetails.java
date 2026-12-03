@@ -26,11 +26,13 @@ import java.util.Set;
  * @param total           the amount to pay
  * @param carrier         the courier that carries the parcel, or {@code null} if none was recorded (ORD-12)
  * @param trackingNumber  the courier's tracking number, or {@code null} if none was recorded (ORD-12)
+ * @param couponCode      the discount coupon used, or {@code null} (ORD-13)
+ * @param discount        the amount the coupon took off the price of the books; zero without one
  */
 public record OrderDetails(String orderNumber, CustomerId customerId, Instant placedAt, Instant statusChangedAt,
                            String status, Set<String> nextStatuses, List<Line> lines,
                            Address shippingAddress, String paymentMethod, Money subtotal, Money shippingCost,
-                           Money total, String carrier, String trackingNumber) {
+                           Money total, String carrier, String trackingNumber, String couponCode, Money discount) {
 
     /** Copies the collections. */
     public OrderDetails {

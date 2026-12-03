@@ -1,15 +1,18 @@
 package com.bookstore.sales.application;
 
 import com.bookstore.sales.api.CartNotice;
+import com.bookstore.sales.api.CheckoutQuote;
 import com.bookstore.sales.api.GuestCart;
 import com.bookstore.sales.api.OrderDetails;
 import com.bookstore.sales.api.OrderSummary;
 import com.bookstore.sales.domain.Cart;
 import com.bookstore.sales.domain.CartAdjustment;
 import com.bookstore.sales.domain.CartItem;
+import com.bookstore.sales.domain.Coupon;
 import com.bookstore.sales.domain.Order;
 import com.bookstore.sales.domain.OrderLine;
 import com.bookstore.sales.domain.OrderStatus;
+import com.bookstore.sales.domain.OrderTotals;
 import com.bookstore.sales.domain.PaymentMethod;
 import com.bookstore.sales.domain.Shipment;
 import com.bookstore.shared.kernel.error.ValidationException;
@@ -40,7 +43,13 @@ final class SalesMapper {
                 order.lines().stream().map(SalesMapper::lineOf).toList(), order.shippingAddress(),
                 order.paymentMethod().name(), order.subtotal(), order.shippingCost(), order.total(),
                 order.shipment().map(Shipment::carrier).orElse(null),
-                order.shipment().map(Shipment::trackingNumber).orElse(null));
+                order.shipment().map(Shipment::trackingNumber).orElse(null),
+                order.couponCode().orElse(null), order.discount());
+    }
+
+    static CheckoutQuote quoteOf(OrderTotals totals, Coupon coupon) {
+        return new CheckoutQuote(coupon == null ? null : coupon.code(), coupon == null ? null : coupon.percent(),
+                totals.subtotal(), totals.discount(), totals.shippingCost(), totals.total());
     }
 
     static List<CartNotice> noticesOf(List<CartAdjustment> adjustments) {

@@ -2,11 +2,13 @@ package com.bookstore.sales.rest;
 
 import com.bookstore.sales.api.CartChangedException;
 import com.bookstore.sales.api.CheckoutFacade;
+import com.bookstore.sales.api.CheckoutQuote;
 import com.bookstore.sales.api.OrderDetails;
 import com.bookstore.sales.api.OrderFacade;
 import com.bookstore.sales.api.OrderSummary;
 import com.bookstore.sales.api.PlaceOrderCommand;
 import com.bookstore.sales.rest.SalesRequests.PlaceOrderRequest;
+import com.bookstore.sales.rest.SalesRequests.QuoteRequest;
 import com.bookstore.shared.kernel.identity.CustomerId;
 import com.bookstore.shared.web.Callers;
 import com.bookstore.shared.web.PageResponse;
@@ -40,6 +42,8 @@ import jakarta.ws.rs.core.SecurityContext;
  * <table>
  *   <caption>Endpoints</caption>
  *   <tr><td>{@code POST /api/v1/orders}</td><td>order everything in the cart</td></tr>
+ *   <tr><td>{@code POST /api/v1/orders/quote}</td><td>the amounts the order would have, with a coupon
+ *   (ORD-13); 429 {@code coupon.too-many-attempts} after too many codes</td></tr>
  *   <tr><td>{@code GET /api/v1/orders}</td><td>the customer's orders, newest first</td></tr>
  *   <tr><td>{@code GET /api/v1/orders/{number}}</td><td>one of them</td></tr>
  * </table>
@@ -96,8 +100,28 @@ public class OrderResource {
         }
         try {
             OrderDetails order = checkout.placeOrder(
-                    new PlaceOrderCommand(me(security), form.addressId(), form.paymentMethod(), idempotencyKey));
+                    new PlaceOrderCommand(me(security), form.addressId(), form.paymentMethod(), idempotencyKey,
+                            form.couponCode()));
             return Response.created(URI.create("orders/" + order.orderNumber())).entity(order).build();
+        } catch (CartChangedException changed) {
+            throw WebException.conflict(changed.code(), changed.getMessage(),
+                    Map.of("adjustments", CartResponse.notices(changed.adjustments())));
+        }
+    }
+
+    /**
+     * Works out the amounts for the cart with a discount coupon, as the order would have them. It is
+     * a POST because every code tried counts towards the guessing limit.
+     *
+     * @param security the request's security
+     * @param form     the coupon code, optional
+     * @return the amounts
+     */
+    @POST
+    @Path("quote")
+    public CheckoutQuote quote(@Context SecurityContext security, @Valid @NotNull QuoteRequest form) {
+        try {
+            return checkout.quote(me(security), form.couponCode());
         } catch (CartChangedException changed) {
             throw WebException.conflict(changed.code(), changed.getMessage(),
                     Map.of("adjustments", CartResponse.notices(changed.adjustments())));

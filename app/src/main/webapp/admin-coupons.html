@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="admin.couponsTitle">Kuponlar</title>
+  <link rel="stylesheet" href="css/site.css">
+  <script type="module" src="js/pages/admin-coupons.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main" data-i18n="site.skip">İçeriğe geç</a>
+<header id="site-header" class="site-header"></header>
+<main id="main" tabindex="-1">
+  <nav id="admin-nav" class="tabs" data-i18n-label="admin.heading"></nav>
+  <div id="messages"></div>
+  <h1 data-i18n="admin.tabCoupons"></h1>
+  <section class="panel">
+    <h2 data-i18n="admin.newCoupon"></h2>
+    <form id="new-coupon" class="search" novalidate>
+      <div class="field"><label for="code" data-i18n="admin.couponCode"></label>
+        <input id="code" name="code" required minlength="6" maxlength="20" autocomplete="off" spellcheck="false"></div>
+      <div class="field"><label for="percent" data-i18n="admin.couponPercent"></label>
+        <input id="percent" name="percent" type="number" required min="1" max="90" step="1"></div>
+      <div class="field"><label for="lastDay" data-i18n="admin.couponLastDay"></label>
+        <input id="lastDay" name="lastDay" type="date" required></div>
+      <div class="field"><button type="submit" data-i18n="admin.createCoupon"></button></div>
+    </form>
+    <p class="hint" data-i18n="admin.couponCodeHint"></p>
+  </section>
+  <div class="panel table-wrap">
+    <table>
+      <thead>
+      <tr>
+        <th data-i18n="admin.couponCode"></th>
+        <th class="number" data-i18n="admin.couponPercent"></th>
+        <th data-i18n="admin.couponLastDay"></th>
+        <th data-i18n="admin.couponState"></th>
+        <th data-i18n="admin.couponOn"></th>
+      </tr>
+      </thead>
+      <tbody id="coupons"></tbody>
+    </table>
+  </div>
+</main>
+<footer class="site-footer" data-i18n="site.footer"></footer>
+</body>
+</html>
