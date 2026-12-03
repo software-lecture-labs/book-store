@@ -246,4 +246,23 @@ class CatalogAdminServiceTest {
         assertThat(shop.admin.findCategory(category.id()).name()).isEqualTo("Arts");
     }
 
+    @Test
+    void listsTheBooksOnSaleRunningLowWithTheChosenThreshold() {
+        shop.book("Plenty", "10", 50);
+        shop.book("Three left", "10", 3);
+        shop.book("Sold out", "10", 0);
+        shop.book("Ten left", "10", 10);
+        Book hidden = shop.book("Off sale", "10", 1);
+        hidden.deactivate();
+        shop.books.save(hidden);
+
+        assertThat(shop.admin.lowStockBooks(null, 5, PageRequest.first()).content())
+                .extracting(AdminBookRow::title).containsExactly("Sold out", "Three left");
+        assertThat(shop.admin.lowStockBooks(null, 11, PageRequest.first()).content())
+                .extracting(AdminBookRow::title).containsExactly("Sold out", "Ten left", "Three left");
+        assertThat(shop.admin.lowStockBooks("three", 5, PageRequest.first()).content())
+                .extracting(AdminBookRow::title).containsExactly("Three left");
+        assertThatThrownBy(() -> shop.admin.lowStockBooks(null, 0, PageRequest.first()))
+                .isInstanceOf(ValidationException.class);
+    }
 }

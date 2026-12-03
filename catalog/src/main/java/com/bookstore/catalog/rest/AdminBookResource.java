@@ -46,6 +46,7 @@ import jakarta.ws.rs.core.SecurityContext;
  * <table>
  *   <caption>Endpoints</caption>
  *   <tr><td>{@code GET /api/v1/admin/books}</td><td>every book, deactivated ones too; {@code ?q=} filters</td></tr>
+ *   <tr><td>{@code GET /api/v1/admin/books?stockBelow=5}</td><td>only the books running low (ADM-9)</td></tr>
  *   <tr><td>{@code POST /api/v1/admin/books}</td><td>add a book</td></tr>
  *   <tr><td>{@code GET /api/v1/admin/books/stats}</td><td>counts and books running low; {@code ?lowStockBelow=}</td></tr>
  *   <tr><td>{@code GET|PUT /api/v1/admin/books/{id}}</td><td>a book; change it</td></tr>
@@ -91,12 +92,18 @@ public class AdminBookResource {
      * @param text     a fragment of the title, an author or the ISBN
      * @param page     the page number
      * @param size     the page size
+     * @param stockBelow if given, only the books on sale with fewer copies than this (ADM-9)
      * @return the books
      */
     @GET
     public PageResponse<AdminBookRow> list(@Context SecurityContext security, @QueryParam("q") String text,
-                                           @QueryParam("page") String page, @QueryParam("size") String size) {
+                                           @QueryParam("page") String page, @QueryParam("size") String size,
+                                           @QueryParam("stockBelow") String stockBelow) {
         Callers.administrator(security);
+        if (Params.optional(stockBelow) != null) {
+            return PageResponse.of(catalog.lowStockBooks(Params.optional(text),
+                    Params.integer("stockBelow", stockBelow, DEFAULT_LOW_STOCK), PageResponse.pageOf(page, size)));
+        }
         return PageResponse.of(catalog.books(Params.optional(text), PageResponse.pageOf(page, size)));
     }
 
