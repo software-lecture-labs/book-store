@@ -62,7 +62,8 @@ class SessionResourceTest {
 
         assertThat(profile.email()).isEqualTo(DemoData.CUSTOMER_EMAIL);
         assertThat(http.sessionAttributes.get(SessionCaller.ATTRIBUTE))
-                .isEqualTo(new SessionCaller(Long.toString(profile.id().value()), Set.of("CUSTOMER")));
+                .isEqualTo(new SessionCaller(Long.toString(profile.id().value()), Set.of("CUSTOMER"),
+                        bookstore.accounts().sessionStamp(profile.id()).orElseThrow()));
     }
 
     @Test

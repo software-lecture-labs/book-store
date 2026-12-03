@@ -7,6 +7,7 @@ import { adoptPreferences, language, t } from '../i18n.js';
 import { busy, clearMessages, showMessage, startPage } from '../layout.js';
 
 const profile = await startPage({ signInRequired: true });
+let signedInEmail = profile.email;
 const profileForm = $('#profile');
 const passwordForm = $('#password');
 const addressForm = $('#new-address');
@@ -23,6 +24,7 @@ profileForm.addEventListener('submit', (event) => {
   event.preventDefault();
   busy(profileForm, async () => {
     const updated = await api.put('/me', formValues(profileForm));
+    signedInEmail = updated.email;
     showProfile(updated);
     showMessage(t('account.saved'), 'success');
   }, profileForm);
@@ -31,7 +33,11 @@ profileForm.addEventListener('submit', (event) => {
 passwordForm.addEventListener('submit', (event) => {
   event.preventDefault();
   busy(passwordForm, async () => {
-    await api.put('/me/password', formValues(passwordForm));
+    const values = formValues(passwordForm);
+    await api.put('/me/password', values);
+    // A new password ends every session signed in with the old one, this one too (ACC-9);
+    // signing in again with the new one keeps the customer on the page.
+    await api.post('/session', { email: signedInEmail, password: values.newPassword });
     passwordForm.reset();
     showMessage(t('account.passwordChanged'), 'success');
   }, passwordForm);

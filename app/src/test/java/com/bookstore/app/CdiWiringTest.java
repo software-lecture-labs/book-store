@@ -19,12 +19,16 @@ import com.bookstore.customer.api.AccountFacade;
 import com.bookstore.customer.api.CustomerAdminFacade;
 import com.bookstore.customer.api.CustomerView;
 import com.bookstore.customer.api.FavoriteFacade;
+import com.bookstore.customer.api.PasswordResetFacade;
 import com.bookstore.customer.application.AccountService;
 import com.bookstore.customer.application.CustomerAdminService;
 import com.bookstore.customer.application.CustomerDirectoryService;
 import com.bookstore.customer.application.FavoriteService;
+import com.bookstore.customer.application.PasswordResetService;
+import com.bookstore.customer.domain.PasswordResetRequested;
 import com.bookstore.customer.persistence.JdbcCustomerRepository;
 import com.bookstore.customer.persistence.JdbcFavoriteRepository;
+import com.bookstore.customer.persistence.JdbcPasswordResetRepository;
 import com.bookstore.review.api.ReviewAdminFacade;
 import com.bookstore.review.api.ReviewFacade;
 import com.bookstore.review.application.ReviewAdminService;
@@ -87,6 +91,7 @@ class CdiWiringTest {
             JdbcBookRepository.class, JdbcAuthorRepository.class, JdbcCategoryRepository.class,
             AccountService.class, CustomerAdminService.class, CustomerDirectoryService.class,
             JdbcCustomerRepository.class, FavoriteService.class, JdbcFavoriteRepository.class, CatalogBookAdapter.class,
+            JdbcCustomerRepository.class, PasswordResetService.class, JdbcPasswordResetRepository.class,
             CartService.class, CheckoutService.class, OrderService.class, OrderAdminService.class,
             PurchaseHistoryService.class, OrderNotificationObserver.class,
             JdbcCartRepository.class, JdbcOrderRepository.class, JdbcOrderNumberSequence.class, JdbcOrderRequestLog.class,
@@ -136,6 +141,8 @@ class CdiWiringTest {
         FavoriteFacade favorites = container.select(FavoriteFacade.class).get();
         favorites.add(ayse.id(), dune.getFirst().id());
         assertThat(favorites.favorites(ayse.id(), PageRequest.first()).content()).containsExactly(dune.getFirst().id());
+        container.select(PasswordResetFacade.class).get().requestReset(DemoData.CUSTOMER_EMAIL);
+        assertThat(TestPlatform.NOTIFIED).hasAtLeastOneElementOfType(PasswordResetRequested.class);
     }
 
     /** The test's stand-ins for the server: an H2 data source, JDBC transactions, a recording notifier, files in memory. */

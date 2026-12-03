@@ -20,7 +20,11 @@ import com.bookstore.shared.kernel.error.ValidationException;
 import com.bookstore.shared.kernel.identity.CustomerId;
 import com.bookstore.shared.kernel.transaction.TransactionRunner;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
+import java.util.HexFormat;
 import java.util.Optional;
 import java.util.function.Consumer;
 
@@ -114,6 +118,21 @@ public class AccountService implements AccountFacade {
     @Override
     public boolean isActive(CustomerId customerId) {
         return customers.findById(customerId).map(Customer::isActive).orElse(false);
+    }
+
+    @Override
+    public Optional<String> sessionStamp(CustomerId customerId) {
+        return customers.findById(customerId).filter(Customer::isActive)
+                .map(customer -> stampOf(customer.passwordHash()));
+    }
+
+    private static String stampOf(String passwordHash) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(passwordHash.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest, 0, 16);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Every Java platform has SHA-256", e);
+        }
     }
 
     /**

@@ -217,7 +217,7 @@ erDiagram
     BOOKS ||--o{ REVIEWS : receives
 ```
 
-- Her iş modülü kendi tablolarının ve migration'larının sahibidir: `catalog` *(categories, authors, books, book_authors)*, `customer` *(users, roles, addresses, page_languages, page_themes)*, `sales` *(carts, cart_items, orders, order_lines, order_statuses, order_number_sequences)*, `review` *(reviews)*.
+- Her iş modülü kendi tablolarının ve migration'larının sahibidir: `catalog` *(categories, authors, books, book_authors)*, `customer` *(users, roles, addresses, page_languages, page_themes, password_resets)*, `sales` *(carts, cart_items, orders, order_lines, order_statuses, order_number_sequences)*, `review` *(reviews)*.
 - Modüller arası yabancı anahtarlar *(örneğin `order_lines.book_id → books.id`)* veritabanı bütünlüğü için tutulur; kodda modüller birbirinin tablolarını okumaz.
 - Tablo ve sütun adları `snake_case`, İngilizce; ayrılmış sözcükler sütun adı olmaz.
 - Zamanlar UTC; tutarlar `NUMERIC(12,2)`.
