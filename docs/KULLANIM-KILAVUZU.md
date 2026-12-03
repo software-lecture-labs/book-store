@@ -62,7 +62,9 @@ Sunucu her açıldığında 8 kitap, kategoriler ve iki hesap yüklenir:
 
 ### Dil
 
-Sağ üstteki **TR / EN** düğmeleri arayüzü Türkçe ya da İngilizce yapar. Seçim tarayıcıda hatırlanır; varsayılan Türkçedir.
+Sağ üstteki **TR / EN** düğmeleri arayüzü Türkçe ya da İngilizce yapar. Varsayılan Türkçedir. Giriş yapmadıysanız seçim yalnızca bu tarayıcıda hatırlanır; giriş yaptıysanız hesabınıza da kaydedilir ve başka bir cihazdan girdiğinizde de aynı dille açılır.
+
+Açık ya da koyu temayı **Hesabım → Görünüm tercihleri** bölümünden seçersiniz (bkz. [Hesabım](#hesabım)). Seçmezseniz sayfalar cihazınızın açık/koyu ayarını izler.
 
 ---
 
@@ -130,6 +132,7 @@ Giriş yaptıktan sonra katalogdaki her kitabın ve kitap sayfasının üzerinde
 
 - **Bilgilerim:** ad, soyad, e-posta.
 - **Parola:** şimdiki parolanızla yeni bir parola belirleyin.
+- **Görünüm tercihleri:** arayüz dili (Türkçe / English) ve tema (**Cihazın ayarı**, **Açık**, **Koyu**). Tercihler hesabınızda saklanır; başka bir cihazdan aynı hesapla girince sayfalar bu dil ve temayla açılır.
 - **Adreslerim:** adres ekleyin, varsayılan yapın ya da silin. Sipariş sayfasında varsayılan adres seçili gelir.
 
 ### Yorum yazmak

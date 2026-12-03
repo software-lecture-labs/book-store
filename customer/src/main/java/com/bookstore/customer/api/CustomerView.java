@@ -16,9 +16,11 @@ import java.util.List;
  * @param role         the role: {@code CUSTOMER} or {@code ADMIN}
  * @param registeredAt when the customer registered
  * @param addresses    the saved addresses
+ * @param language     the language chosen for the pages: {@code tr} or {@code en} (ACC-8)
+ * @param theme        the colour theme chosen for the pages: {@code system}, {@code light} or {@code dark}
  */
 public record CustomerView(CustomerId id, String email, String firstName, String lastName, String role,
-                           Instant registeredAt, List<AddressView> addresses) {
+                           Instant registeredAt, List<AddressView> addresses, String language, String theme) {
 
     /** Copies the addresses. */
     public CustomerView {

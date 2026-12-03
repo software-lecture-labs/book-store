@@ -4,6 +4,7 @@ import com.bookstore.customer.api.AccountFacade;
 import com.bookstore.customer.api.CustomerView;
 import com.bookstore.customer.rest.AccountRequests.AddressRequest;
 import com.bookstore.customer.rest.AccountRequests.PasswordChangeRequest;
+import com.bookstore.customer.rest.AccountRequests.PreferencesRequest;
 import com.bookstore.customer.rest.AccountRequests.ProfileRequest;
 import com.bookstore.shared.kernel.identity.CustomerId;
 import com.bookstore.shared.web.Callers;
@@ -37,6 +38,7 @@ import jakarta.ws.rs.core.SecurityContext;
  *   <caption>Endpoints</caption>
  *   <tr><td>{@code GET|PUT /api/v1/me}</td><td>the profile</td></tr>
  *   <tr><td>{@code PUT /api/v1/me/password}</td><td>change the password</td></tr>
+ *   <tr><td>{@code PUT /api/v1/me/preferences}</td><td>keep the language and theme (ACC-8)</td></tr>
  *   <tr><td>{@code POST /api/v1/me/addresses}</td><td>save an address</td></tr>
  *   <tr><td>{@code GET|PUT|DELETE /api/v1/me/addresses/{id}}</td><td>one saved address</td></tr>
  *   <tr><td>{@code POST /api/v1/me/addresses/{id}/default}</td><td>make it the default</td></tr>
@@ -82,6 +84,13 @@ public class AccountResource {
     @Path("password")
     public void changePassword(@Context SecurityContext security, @Valid @NotNull PasswordChangeRequest change) {
         accounts.changePassword(me(security), change.currentPassword(), change.newPassword());
+    }
+
+    /** @param security the request's security @param chosen the language and theme @return the profile */
+    @PUT
+    @Path("preferences")
+    public CustomerView changePreferences(@Context SecurityContext security, @Valid @NotNull PreferencesRequest chosen) {
+        return accounts.changePreferences(me(security), chosen.language(), chosen.theme());
     }
 
     /** @param security the request's security @param address the address @return 201 with the profile */

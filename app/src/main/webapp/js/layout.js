@@ -3,7 +3,9 @@
 
 import { api, ApiError } from './api.js';
 import { $, fill, h } from './dom.js';
-import { LANGUAGES, language, loadDictionary, problemMessage, switchLanguage, t, translate } from './i18n.js';
+import {
+  adoptPreferences, LANGUAGES, language, loadDictionary, problemMessage, switchLanguage, t, theme, translate,
+} from './i18n.js';
 
 let caller = null;
 
@@ -22,6 +24,9 @@ export async function startPage({ signInRequired = false, adminRequired = false 
     }
     throw error;
   });
+  if (caller) {
+    await adoptPreferences(caller);
+  }
   const here = encodeURIComponent(location.pathname.replace(/^\//, '') + location.search);
   if ((signInRequired || adminRequired) && !caller) {
     location.replace(`login.html?next=${here}`);
@@ -70,13 +75,29 @@ function drawHeader() {
       type: 'button',
       class: code === language() ? 'active' : null,
       'aria-pressed': code === language() ? 'true' : 'false',
-      onclick: () => switchLanguage(code),
+      onclick: () => chooseLanguage(code),
     }, code.toUpperCase())));
   fill(header,
     h('a', { href: 'index.html', class: 'brand' }, t('site.name')),
     caller ? h('span', { class: 'greeting' }, t('nav.hello', { name: caller.firstName })) : null,
     nav,
     languages);
+}
+
+/**
+ * Switches the language; for a signed-in customer the account keeps the choice too (ACC-8).
+ *
+ * @param {string} code "tr" or "en"
+ */
+export async function chooseLanguage(code) {
+  if (caller) {
+    try {
+      await api.put('/me/preferences', { language: code, theme: theme() });
+    } catch {
+      // The browser still remembers the choice.
+    }
+  }
+  switchLanguage(code);
 }
 
 async function signOut() {

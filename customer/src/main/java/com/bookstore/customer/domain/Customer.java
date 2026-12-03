@@ -34,6 +34,7 @@ public class Customer extends Entity<CustomerId> {
     private final Instant registeredAt;
     private final List<SavedAddress> addresses = new ArrayList<>();
     private SavedAddress defaultAddress;
+    private Preferences preferences = Preferences.DEFAULT;
 
     private Customer(Email email, PersonName name, String passwordHash, Role role, boolean active,
                      Instant registeredAt) {
@@ -84,12 +85,14 @@ public class Customer extends Entity<CustomerId> {
      * @param registeredAt     when the customer registered
      * @param addresses        the saved addresses
      * @param defaultAddressId id of the default address among {@code addresses}, or {@code null}
+     * @param preferences      the stored language and theme
      * @return the customer
      */
     public static Customer reconstitute(CustomerId id, int version, Email email, PersonName name, String passwordHash,
                                    Role role, boolean active, Instant registeredAt, List<SavedAddress> addresses,
-                                   AddressId defaultAddressId) {
+                                   AddressId defaultAddressId, Preferences preferences) {
         Customer customer = new Customer(email, name, passwordHash, role, active, registeredAt);
+        customer.preferences = Guard.requireNonNull(preferences, "preferences");
         customer.markPersisted(id, version);
         customer.addresses.addAll(addresses);
         if (defaultAddressId != null) {
@@ -145,6 +148,11 @@ public class Customer extends Entity<CustomerId> {
         return Optional.ofNullable(defaultAddress);
     }
 
+    /** @return the language and theme the customer chose for the pages (ACC-8) */
+    public Preferences preferences() {
+        return preferences;
+    }
+
     /**
      * Finds a saved address by id.
      *
@@ -186,6 +194,15 @@ public class Customer extends Entity<CustomerId> {
      */
     public void changePasswordHash(String newPasswordHash) {
         this.passwordHash = validHash(newPasswordHash);
+    }
+
+    /**
+     * Keeps the language and theme the customer chose (ACC-8).
+     *
+     * @param newPreferences the new preferences
+     */
+    public void changePreferences(Preferences newPreferences) {
+        this.preferences = Guard.requireNonNull(newPreferences, "preferences");
     }
 
     /** Prevents the customer from signing in. */

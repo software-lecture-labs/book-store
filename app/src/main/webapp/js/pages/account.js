@@ -1,16 +1,19 @@
-// The signed-in customer's account (ACC-4, ACC-5): profile, password and saved addresses.
+// The signed-in customer's account (ACC-4, ACC-5, ACC-8): profile, password, page preferences and
+// saved addresses.
 
 import { api } from '../api.js';
 import { $, fill, formValues, h } from '../dom.js';
-import { t } from '../i18n.js';
+import { adoptPreferences, language, t } from '../i18n.js';
 import { busy, clearMessages, showMessage, startPage } from '../layout.js';
 
 const profile = await startPage({ signInRequired: true });
 const profileForm = $('#profile');
 const passwordForm = $('#password');
 const addressForm = $('#new-address');
+const preferencesForm = $('#preferences');
 
 showProfile(profile);
+showPreferences(profile);
 showAddresses(profile.addresses);
 if (location.hash === '#new-address') {
   addressForm.elements.namedItem('label').focus();
@@ -34,6 +37,20 @@ passwordForm.addEventListener('submit', (event) => {
   }, passwordForm);
 });
 
+preferencesForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  busy(preferencesForm, async () => {
+    const before = language();
+    const updated = await api.put('/me/preferences', formValues(preferencesForm));
+    await adoptPreferences(updated);
+    if (updated.language !== before) {
+      location.reload();
+      return;
+    }
+    showMessage(t('account.preferencesSaved'), 'success');
+  }, preferencesForm);
+});
+
 addressForm.addEventListener('submit', (event) => {
   event.preventDefault();
   busy(addressForm, async () => {
@@ -49,6 +66,11 @@ function showProfile(customer) {
   for (const name of ['firstName', 'lastName', 'email']) {
     profileForm.elements.namedItem(name).value = customer[name];
   }
+}
+
+function showPreferences(customer) {
+  preferencesForm.elements.namedItem('language').value = customer.language;
+  preferencesForm.elements.namedItem('theme').value = customer.theme;
 }
 
 function showAddresses(addresses) {

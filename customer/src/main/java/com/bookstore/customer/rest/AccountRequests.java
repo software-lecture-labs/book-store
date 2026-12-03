@@ -74,6 +74,18 @@ public final class AccountRequests {
     }
 
     /**
+     * {@code PUT /api/v1/me/preferences} (ACC-8). Unknown values are a rule error (422) found by the
+     * domain.
+     *
+     * @param language {@code tr} or {@code en}
+     * @param theme    {@code system}, {@code light} or {@code dark}
+     */
+    public record PreferencesRequest(
+            @NotBlank @Size(max = 20) String language,
+            @NotBlank @Size(max = 20) String theme) {
+    }
+
+    /**
      * {@code POST /api/v1/me/addresses} and {@code PUT /api/v1/me/addresses/{id}}.
      *
      * @param label       the customer's name for the address, for example "Ev"

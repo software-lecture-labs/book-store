@@ -11,6 +11,7 @@ import com.bookstore.customer.domain.Email;
 import com.bookstore.customer.domain.PasswordHasher;
 import com.bookstore.customer.domain.PasswordPolicy;
 import com.bookstore.customer.domain.PersonName;
+import com.bookstore.customer.domain.Preferences;
 import com.bookstore.customer.domain.SavedAddress;
 import com.bookstore.shared.kernel.address.Address;
 import com.bookstore.shared.kernel.error.ConflictException;
@@ -165,6 +166,26 @@ public class AccountService implements AccountFacade {
                 throw new ValidationException("currentPassword", "is incorrect");
             }
             customer.changePasswordHash(passwordHasher.hash(newPassword));
+        });
+    }
+
+    /**
+     * Keeps the language and colour theme the customer chose for the pages (ACC-8).
+     *
+     * @param customerId the customer's id
+     * @param language   {@code tr} or {@code en}
+     * @param theme      {@code system}, {@code light} or {@code dark}
+     * @return the updated profile
+     * @throws ValidationException if either value is unknown
+     */
+    @Override
+    public CustomerView changePreferences(CustomerId customerId, String language, String theme) {
+        Preferences preferences = Preferences.of(language, theme);
+        return transactions.inTransaction(() -> {
+            Customer customer = requireCustomer(customerId);
+            customer.changePreferences(preferences);
+            customers.savePreferences(customerId, preferences);
+            return CustomerMapper.viewOf(customer);
         });
     }
 

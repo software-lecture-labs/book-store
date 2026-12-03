@@ -1,19 +1,71 @@
 // The page texts in Turkish and English (NFR-4, ADR-0011). Turkish is the default; the choice is
-// remembered in the browser. Error messages are chosen by the problem's code, not its English detail.
+// remembered in the browser, and for a signed-in customer also in the account (ACC-8), together with
+// the colour theme. Error messages are chosen by the problem's code, not its English detail.
 
 const STORAGE_KEY = 'bookstore.language';
+const THEME_KEY = 'bookstore.theme';
 
 /** The languages the pages are written in; the first is the default. */
 export const LANGUAGES = ['tr', 'en'];
 
+/** The colour themes; "system" follows the device's light or dark setting. */
+export const THEMES = ['system', 'light', 'dark'];
+
 let dictionary = {};
 let current = LANGUAGES[0];
 
-function storedLanguage() {
+function stored(key) {
   try {
-    return localStorage.getItem(STORAGE_KEY);
+    return localStorage.getItem(key);
   } catch {
     return null;
+  }
+}
+
+function store(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Without storage the choice lasts for this page only.
+  }
+}
+
+function storedLanguage() {
+  return stored(STORAGE_KEY);
+}
+
+/** @returns {string} the colour theme remembered in the browser */
+export function theme() {
+  const remembered = stored(THEME_KEY);
+  return THEMES.includes(remembered) ? remembered : THEMES[0];
+}
+
+function applyTheme(code) {
+  if (code === 'light' || code === 'dark') {
+    document.documentElement.dataset.theme = code;
+  } else {
+    delete document.documentElement.dataset.theme;
+  }
+}
+
+// The theme is applied as soon as the module loads, before the page is drawn.
+applyTheme(theme());
+
+/**
+ * Takes over the language and theme kept in a signed-in customer's account (ACC-8), so a choice made
+ * on another device applies here too.
+ *
+ * @param {{language?: string, theme?: string}} preferences what the account says
+ * @returns {Promise<void>} resolves once the dictionary of that language is loaded
+ */
+export async function adoptPreferences(preferences) {
+  if (THEMES.includes(preferences?.theme)) {
+    store(THEME_KEY, preferences.theme);
+    applyTheme(preferences.theme);
+  }
+  if (LANGUAGES.includes(preferences?.language) && preferences.language !== current) {
+    store(STORAGE_KEY, preferences.language);
+    await loadDictionary();
   }
 }
 
@@ -37,11 +89,7 @@ export function language() {
  * @param {string} code "tr" or "en"
  */
 export function switchLanguage(code) {
-  try {
-    localStorage.setItem(STORAGE_KEY, code);
-  } catch {
-    // Without storage the choice lasts for this page only.
-  }
+  store(STORAGE_KEY, code);
   location.reload();
 }
 

@@ -92,6 +92,19 @@ public abstract class InMemoryStore<I extends Identifier, T extends Entity<I>> {
         return entity;
     }
 
+    /**
+     * Stores a copy of an entity as it is, without checking or raising its version; for the few
+     * columns a JDBC repository updates outside optimistic locking.
+     *
+     * @param entity an entity that is already stored
+     */
+    protected synchronized void overwrite(T entity) {
+        if (!byId.containsKey(entity.id())) {
+            throw new IllegalArgumentException(entity + " is not stored");
+        }
+        byId.put(entity.id(), copyOf(entity));
+    }
+
     /** Removes an entity. */
     public synchronized void delete(T entity) {
         byId.remove(entity.id());

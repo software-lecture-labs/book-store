@@ -4,8 +4,10 @@ import com.bookstore.customer.domain.AddressId;
 import com.bookstore.customer.domain.Customer;
 import com.bookstore.customer.domain.CustomerRepository;
 import com.bookstore.customer.domain.Email;
+import com.bookstore.customer.domain.Preferences;
 import com.bookstore.customer.domain.SavedAddress;
 import com.bookstore.shared.kernel.error.ConflictException;
+import com.bookstore.shared.kernel.error.NotFoundException;
 import com.bookstore.shared.kernel.identity.CustomerId;
 import com.bookstore.shared.kernel.paging.Page;
 import com.bookstore.shared.kernel.paging.PageRequest;
@@ -36,7 +38,7 @@ public class InMemoryCustomerRepository extends InMemoryStore<CustomerId, Custom
                 .toList();
         return Customer.reconstitute(customer.id(), customer.version(), customer.email(), customer.name(),
                 customer.passwordHash(), customer.role(), customer.isActive(), customer.registeredAt(), addresses,
-                customer.defaultAddress().map(SavedAddress::id).orElse(null));
+                customer.defaultAddress().map(SavedAddress::id).orElse(null), customer.preferences());
     }
 
     @Override
@@ -54,6 +56,27 @@ public class InMemoryCustomerRepository extends InMemoryStore<CustomerId, Custom
         return Page.fromList(all().stream()
                 .sorted(Comparator.comparing(Customer::registeredAt).thenComparing(customer -> customer.id().value()).reversed())
                 .toList(), page);
+    }
+
+    @Override
+    public synchronized Customer save(Customer customer) {
+        // Like the JDBC repository, an update keeps the preferences that are stored.
+        Preferences stored = customer.isNew() ? null : findById(customer.id()).map(Customer::preferences).orElse(null);
+        Customer saved = super.save(customer);
+        if (stored != null) {
+            Customer kept = findById(saved.id()).orElseThrow();
+            kept.changePreferences(stored);
+            overwrite(kept);
+        }
+        return saved;
+    }
+
+    @Override
+    public synchronized void savePreferences(CustomerId customerId, Preferences preferences) {
+        Customer customer = findById(customerId)
+                .orElseThrow(() -> new NotFoundException("Customer", customerId));
+        customer.changePreferences(preferences);
+        overwrite(customer);
     }
 
     @Override

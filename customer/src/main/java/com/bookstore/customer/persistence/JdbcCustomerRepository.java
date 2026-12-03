@@ -5,6 +5,7 @@ import com.bookstore.customer.domain.Customer;
 import com.bookstore.customer.domain.CustomerRepository;
 import com.bookstore.customer.domain.Email;
 import com.bookstore.customer.domain.PersonName;
+import com.bookstore.customer.domain.Preferences;
 import com.bookstore.customer.domain.Role;
 import com.bookstore.customer.domain.SavedAddress;
 import com.bookstore.shared.jdbc.DataAccessException;
@@ -12,6 +13,7 @@ import com.bookstore.shared.jdbc.JdbcExecutor;
 import com.bookstore.shared.jdbc.RecordRowMapper;
 import com.bookstore.shared.kernel.address.Address;
 import com.bookstore.shared.kernel.error.ConflictException;
+import com.bookstore.shared.kernel.error.NotFoundException;
 import com.bookstore.shared.kernel.identity.CustomerId;
 import com.bookstore.shared.kernel.paging.Page;
 import com.bookstore.shared.kernel.paging.PageRequest;
@@ -35,7 +37,8 @@ import jakarta.inject.Inject;
 public class JdbcCustomerRepository implements CustomerRepository {
 
     private static final String USER_COLUMNS =
-            "id, version, email, first_name, last_name, password_hash, role, active, registered_at";
+            "id, version, email, first_name, last_name, password_hash, role, active, registered_at, "
+            + "preferred_language, preferred_theme";
     private static final String ADDRESS_COLUMNS = "id, version, user_id, is_default, label, recipient, phone, "
             + "address_line, district, city, postal_code";
 
@@ -96,13 +99,23 @@ public class JdbcCustomerRepository implements CustomerRepository {
     // ---------------------------------------------------------------- commands
 
     @Override
+    public void savePreferences(CustomerId customerId, Preferences preferences) {
+        int changed = jdbc.update("UPDATE users SET preferred_language = ?, preferred_theme = ? WHERE id = ?",
+                preferences.language(), preferences.theme(), customerId);
+        if (changed == 0) {
+            throw new NotFoundException("Customer", customerId);
+        }
+    }
+
+    @Override
     public Customer save(Customer customer) {
         try {
             if (customer.isNew()) {
                 long id = jdbc.insert("INSERT INTO users (email, first_name, last_name, password_hash, role, active, "
-                                + "registered_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                                + "registered_at, preferred_language, preferred_theme) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         customer.email().value(), customer.name().firstName(), customer.name().lastName(),
-                        customer.passwordHash(), customer.role(), customer.isActive(), customer.registeredAt());
+                        customer.passwordHash(), customer.role(), customer.isActive(), customer.registeredAt(),
+                        customer.preferences().language(), customer.preferences().theme());
                 customer.markPersisted(CustomerId.of(id), 0);
             } else {
                 jdbc.updateVersioned("Customer " + customer.id(),
@@ -175,14 +188,15 @@ public class JdbcCustomerRepository implements CustomerRepository {
 
     /** One {@code users} row, read by reflection. */
     private record UserRow(long id, int version, String email, String firstName, String lastName,
-                           String passwordHash, Role role, boolean active, Instant registeredAt) {
+                           String passwordHash, Role role, boolean active, Instant registeredAt,
+                           Preferences.Language preferredLanguage, Preferences.Theme preferredTheme) {
 
         Customer toCustomer(List<AddressRow> addressRows) {
             List<SavedAddress> addresses = addressRows.stream().map(AddressRow::toSavedAddress).toList();
             AddressId defaultId = addressRows.stream().filter(AddressRow::isDefault).map(row -> AddressId.of(row.id()))
                     .findFirst().orElse(null);
             return Customer.reconstitute(CustomerId.of(id), version, Email.of(email), new PersonName(firstName, lastName), passwordHash,
-                    role, active, registeredAt, addresses, defaultId);
+                    role, active, registeredAt, addresses, defaultId, new Preferences(preferredLanguage, preferredTheme));
         }
     }
 

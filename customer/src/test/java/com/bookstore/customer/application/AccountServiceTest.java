@@ -155,6 +155,34 @@ class AccountServiceTest {
     }
 
     @Test
+    void keepsThePagePreferences() {
+        CustomerId id = shop.customer("ayse@example.com");
+        assertThat(shop.accounts.profile(id).language()).isEqualTo("tr");
+        assertThat(shop.accounts.profile(id).theme()).isEqualTo("system");
+
+        CustomerView changed = shop.accounts.changePreferences(id, "en", "dark");
+
+        assertThat(changed.language()).isEqualTo("en");
+        assertThat(changed.theme()).isEqualTo("dark");
+        assertThat(shop.accounts.profile(id).theme()).isEqualTo("dark");
+        assertThatThrownBy(() -> shop.accounts.changePreferences(id, "fr", "dark"))
+                .isInstanceOf(ValidationException.class);
+    }
+
+    @Test
+    void preferencesAreNotPartOfTheProfileVersion() {
+        CustomerId id = shop.customer("ayse@example.com");
+        int version = shop.customers.findById(id).orElseThrow().version();
+
+        shop.accounts.changePreferences(id, "en", "dark");
+        CustomerView renamed = shop.accounts.updateProfile(id, "Ayşe", "Kaya", "ayse@example.com");
+
+        assertThat(shop.customers.findById(id).orElseThrow().version()).isEqualTo(version + 1);
+        assertThat(renamed.theme()).isEqualTo("dark");
+        assertThat(shop.accounts.profile(id).language()).isEqualTo("en");
+    }
+
+    @Test
     void unknownCustomerIsReported() {
         assertThatThrownBy(() -> shop.accounts.profile(CustomerId.of(999))).isInstanceOf(NotFoundException.class);
     }

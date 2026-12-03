@@ -7,9 +7,11 @@ import com.bookstore.customer.domain.AddressId;
 import com.bookstore.customer.domain.Customer;
 import com.bookstore.customer.domain.Email;
 import com.bookstore.customer.domain.PersonName;
+import com.bookstore.customer.domain.Preferences;
 import com.bookstore.customer.domain.Role;
 import com.bookstore.customer.domain.SavedAddress;
 import com.bookstore.shared.kernel.error.ConflictException;
+import com.bookstore.shared.kernel.error.NotFoundException;
 import com.bookstore.shared.kernel.identity.CustomerId;
 import com.bookstore.shared.kernel.paging.Page;
 import com.bookstore.shared.kernel.paging.PageRequest;
@@ -92,6 +94,40 @@ abstract class CustomerRepositoryContract {
         assertThat(loaded.passwordHash()).isEqualTo("{hash}new");
         assertThat(loaded.isActive()).isFalse();
         assertThat(loaded.version()).isEqualTo(1);
+    }
+
+    @Test
+    void preferencesAreStored() {
+        Customer customer = db.customer("ayse@example.com");
+        assertThat(db.customers.findById(customer.id()).orElseThrow().preferences()).isEqualTo(Preferences.DEFAULT);
+
+        db.customers.savePreferences(customer.id(), new Preferences(Preferences.Language.EN, Preferences.Theme.DARK));
+
+        Customer loaded = db.customers.findById(customer.id()).orElseThrow();
+        assertThat(loaded.preferences()).isEqualTo(new Preferences(Preferences.Language.EN, Preferences.Theme.DARK));
+        assertThat(loaded.version()).isEqualTo(customer.version());
+    }
+
+    @Test
+    void aProfileOpenBeforeAPreferenceChangeCanStillBeSavedAndKeepsThePreferences() {
+        Customer customer = db.customer("ayse@example.com");
+        Customer openInAnotherTab = db.customers.findById(customer.id()).orElseThrow();
+        Preferences dark = new Preferences(Preferences.Language.EN, Preferences.Theme.DARK);
+
+        db.customers.savePreferences(customer.id(), dark);
+        openInAnotherTab.rename(new PersonName("Ayşe", "Kaya"));
+        db.customers.save(openInAnotherTab);
+
+        Customer loaded = db.customers.findById(customer.id()).orElseThrow();
+        assertThat(loaded.name()).isEqualTo(new PersonName("Ayşe", "Kaya"));
+        assertThat(loaded.preferences()).isEqualTo(dark);
+        assertThat(loaded.version()).isEqualTo(customer.version() + 1);
+    }
+
+    @Test
+    void preferencesOfAnUnknownCustomerAreNotFound() {
+        assertThatThrownBy(() -> db.customers.savePreferences(CustomerId.of(999_999), Preferences.DEFAULT))
+                .isInstanceOf(NotFoundException.class);
     }
 
     @Test
