@@ -72,6 +72,13 @@ pass "the visitor's cart joined the customer's cart"
 call POST "/cart/items" -b "$JAR" -H "$JSON" -d "{\"bookId\":$book,\"quantity\":1}"
 expect 403 "a cookie request without the client header is refused"
 
+call PUT "/me/favorites/$book" -b "$JAR" -H "$WEB"
+expect 204 "the customer keeps a book as a favorite"
+call GET "/me/favorites" -b "$JAR"
+expect 200 "the favorites answer"
+grep -q "\"content\":\[$book\]" "$WORK/body" || fail "the favorite is listed"
+pass "the favorite is listed"
+
 call POST "/me/addresses" -b "$JAR" -H "$JSON" -H "$WEB" -d '{"label":"Ev","recipient":"Duman Testi","phone":"05550000000","line":"Test Sokak 1","district":"Kadıköy","city":"İstanbul","postalCode":"34710","makeDefault":true}'
 expect 201 "the customer saves an address"
 address=$(header Location | sed 's|.*/||')

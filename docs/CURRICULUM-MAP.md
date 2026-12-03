@@ -81,6 +81,7 @@ Faz numaraları [ROADMAP.md](ROADMAP.md) içindeki aşamalardır; ADR'ler [docs/
 | Coupling, cohesion, test edilebilirlik, bilişsel yük | ADR-0002'nin gerekçeleri | ✅ | — |
 | Katmanlı, hexagonal *(ports & adapters)*, onion/clean | Her iş modülünün içi hexagonal: `domain` merkezde; repository'ler ve portlar domain'de arayüz; `persistence` (ve Faz 5'te `rest`) adaptör | ✅ | 4.1 |
 | Modüler monolit | İş alanına göre Maven modülleri; modüller birbirini yalnızca `api` paketleriyle kullanıyor *(ADR-0002, ADR-0003)* | ✅ | 4.1 |
+| Modüller arası port, adaptör composition root'ta | `customer` modülü `catalog`'a bağımlı olamadığı için "kitap satışta mı?" sorusunu `customer.domain.BookCatalog` portuyla sorar; `app.CatalogBookAdapter` onu `StockFacade` ile cevaplar *(favoriler, ACC-10, ADR-0025)* | ✅ | — |
 | Mikroservis, SOA | Bilinçli olarak seçilmedi *(ADR-0002)* | — | — |
 
 ## Bölüm 07 — Typed Identity, Static Factory, Factory ve Builder
@@ -159,6 +160,7 @@ Faz numaraları [ROADMAP.md](ROADMAP.md) içindeki aşamalardır; ADR'ler [docs/
 | Bellek içi repository'nin kopya saklaması | `InMemoryStore` kopya saklar, her okumada yeni kopya verir ve eski sürümle kaydı `concurrent-modification` ile reddeder; kategori ağacı satır olarak tutulup her okumada yeniden kurulur. Paylaşılan referansa güvenen üç test ve bir kimlik karşılaştırması hatası düzeltildi | ✅ | 4.6 |
 | PostgreSQL ve Testcontainers | Migration'lar PostgreSQL 17 lehçesinde; hızlı testler H2 PostgreSQL modunda; `PostgresTestDatabase` *(Testcontainers 2.0.5, `postgres:17`)* her teste yeni bir veritabanı verir; `@EnabledIfDocker` Docker yoksa atlar; yerel veritabanı `docker-compose.yml` *(ADR-0008)* | ✅ | 4.6 |
 | Atomik kayıt, geri alma | `app` modülünde `CheckoutWithDatabaseTest.declinedPaymentRollsBack…`: başka bir modüldeki stok da geri alınıyor | ✅ | 3, 4.1 |
+| Kötümser kilit *(`SELECT … FOR UPDATE`)* | `JdbcFavoriteRepository.lockList`: aynı müşterinin eşzamanlı favori eklemeleri sırayla çalışır, 100'lük sınır aşılmaz; `FavoriteRaceContract` iki bağlantıyla H2 ve PostgreSQL'de dener *(ADR-0025)* | ✅ | — |
 | JPA'nın neleri ortadan kaldırdığı | `JpaReviewRepository` ve ayrı persistence modeli `ReviewEntity`; `ReviewRepositoryContract`'tan H2 ve PostgreSQL'de geçer *(ADR-0023)* | ✅ | 9.7 |
 
 ## Bölüm 13 — HTTP Boundary, DTO, Validasyon ve Hata Sözleşmeleri

@@ -18,10 +18,13 @@ import com.bookstore.catalog.persistence.JdbcCategoryRepository;
 import com.bookstore.customer.api.AccountFacade;
 import com.bookstore.customer.api.CustomerAdminFacade;
 import com.bookstore.customer.api.CustomerView;
+import com.bookstore.customer.api.FavoriteFacade;
 import com.bookstore.customer.application.AccountService;
 import com.bookstore.customer.application.CustomerAdminService;
 import com.bookstore.customer.application.CustomerDirectoryService;
+import com.bookstore.customer.application.FavoriteService;
 import com.bookstore.customer.persistence.JdbcCustomerRepository;
+import com.bookstore.customer.persistence.JdbcFavoriteRepository;
 import com.bookstore.review.api.ReviewAdminFacade;
 import com.bookstore.review.api.ReviewFacade;
 import com.bookstore.review.application.ReviewAdminService;
@@ -83,7 +86,7 @@ class CdiWiringTest {
             CatalogService.class, CatalogAdminService.class, StockService.class, RatingService.class,
             JdbcBookRepository.class, JdbcAuthorRepository.class, JdbcCategoryRepository.class,
             AccountService.class, CustomerAdminService.class, CustomerDirectoryService.class,
-            JdbcCustomerRepository.class,
+            JdbcCustomerRepository.class, FavoriteService.class, JdbcFavoriteRepository.class, CatalogBookAdapter.class,
             CartService.class, CheckoutService.class, OrderService.class, OrderAdminService.class,
             PurchaseHistoryService.class, OrderNotificationObserver.class,
             JdbcCartRepository.class, JdbcOrderRepository.class, JdbcOrderNumberSequence.class, JdbcOrderRequestLog.class,
@@ -130,6 +133,9 @@ class CdiWiringTest {
         assertThat(container.select(CustomerAdminFacade.class).get().customers(PageRequest.first()).totalElements())
                 .isEqualTo(2);
         assertThat(container.select(ReviewAdminFacade.class).get().reviews(PageRequest.first()).content()).isEmpty();
+        FavoriteFacade favorites = container.select(FavoriteFacade.class).get();
+        favorites.add(ayse.id(), dune.getFirst().id());
+        assertThat(favorites.favorites(ayse.id(), PageRequest.first()).content()).containsExactly(dune.getFirst().id());
     }
 
     /** The test's stand-ins for the server: an H2 data source, JDBC transactions, a recording notifier, files in memory. */

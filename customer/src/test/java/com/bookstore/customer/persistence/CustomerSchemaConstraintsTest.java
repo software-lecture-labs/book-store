@@ -40,4 +40,26 @@ class CustomerSchemaConstraintsTest {
         db.jdbc.update("UPDATE users SET role = 'ADMIN' WHERE id = ?", customer.id());
         assertThat(db.customers.findById(customer.id()).orElseThrow().isAdmin()).isTrue();
     }
+
+    @Test
+    void aBookIsAFavoriteOfACustomerOnlyOnce() {
+        Customer customer = db.customer("ayse@example.com");
+        String insert = "INSERT INTO favorites (user_id, book_id, added_at) VALUES (?, 7, CURRENT_TIMESTAMP)";
+        db.jdbc.update(insert, customer.id());
+
+        assertThatThrownBy(() -> db.jdbc.update(insert, customer.id()))
+                .isInstanceOfSatisfying(DataAccessException.class,
+                        e -> assertThat(e.isConstraintViolation()).isTrue());
+    }
+
+    @Test
+    void favoritesGoWithTheirCustomer() {
+        Customer customer = db.customer("ayse@example.com");
+        db.jdbc.update("INSERT INTO favorites (user_id, book_id, added_at) VALUES (?, 7, CURRENT_TIMESTAMP)",
+                customer.id());
+
+        db.jdbc.update("DELETE FROM users WHERE id = ?", customer.id());
+
+        assertThat(db.jdbc.queryForLong("SELECT COUNT(*) FROM favorites")).isZero();
+    }
 }
